@@ -1,0 +1,21 @@
+# TaxRefund2027
+
+> 2027 US Federal Tax Refund Calculator & IRS Ledger (Tax Year 2026 return filed in Spring 2027)
+
+## Key Pages
+- [2027 Tax Refund Calculator](https://taxrefund2027.com/): Interactive banking-ledger federal refund estimator with 7-bracket IRS math, $2,200 Child Tax Credit, qualified overtime deduction, EITC, and 1200x630 PNG snapshot export
+- [2027 IRS Refund Direct Deposit Schedule](https://taxrefund2027.com/schedule/): E-file acceptance dates, 14-21 day ACH payout calendar, and PATH Act mid-February hold dates
+- [2027 Federal Tax Brackets & Standard Deductions](https://taxrefund2027.com/brackets/): All 4 filing statuses across 10%-37% marginal rates
+- [10 Tax Refund Scenarios](https://taxrefund2027.com/scenarios/): With dependents, with overtime, $50k/$75k/$100k Single, $100k/$150k Married, Head of Household, 1099 Self-Employed, and EITC 2027
+- [2027 Filing Guides](https://taxrefund2027.com/guides/): Direct deposit timing, PATH Act holds, Child Tax Credit, overtime deduction, W-4 withholding, and Standard vs. Itemized breakeven
+- [About & Methodology](https://taxrefund2027.com/about/): IRS data sources (irs.gov) and privacy policy
+- [Privacy](https://taxrefund2027.com/privacy/): Privacy and cookie policy
+- [Disclosure & Policy](https://taxrefund2027.com/refund/): Editorial and affiliate disclosure
+
+## Agentic & MCP Discovery
+- [AI Catalog (ARD 1.0)](https://taxrefund2027.com/.well-known/ai-catalog.json): Machine-readable catalog of read-only MCP resources
+- [MCP Server Card](https://taxrefund2027.com/mcp/server-card): Tool schemas (`estimate_us_tax_refund_2027`) and Streamable HTTP transport metadata
+- [Read-Only MCP Endpoint](https://taxrefund2027.com/mcp): JSON-RPC 2.0 Streamable HTTP endpoint (`tools/list`, `tools/call`)
+
+## Contact
+- Email: hello@taxrefund2027.com

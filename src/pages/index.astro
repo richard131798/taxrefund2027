@@ -1,0 +1,221 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+import TaxRefundLedger from '../components/TaxRefundLedger.astro';
+import AffiliateShowcase from '../components/AffiliateShowcase.astro';
+import { SITE } from '../config/site';
+import { TAX_SCENARIOS } from '../data/scenarios';
+import { TAX_GUIDES } from '../data/guides';
+import { buildHomeJsonLd } from '../lib/home-schema';
+
+const homeFaqs = [
+  {
+    q: 'What is the 2027 standard deduction for federal tax returns?',
+    a: 'For the 2026 tax year filed in Spring 2027 (citing irs.gov), the IRS standard deduction is $16,100 for Single and Married Filing Separately, $24,150 for Head of Household, and $32,200 for Married Filing Jointly.',
+  },
+  {
+    q: 'How does the 2027 Child Tax Credit and overtime deduction affect my refund?',
+    a: 'Each qualifying child under age 17 generates up to $2,200 in Child Tax Credit ($1,700 refundable via ACTC), and each older dependent adds $500. Eligible hourly W-2 workers can also deduct up to $12,500 (Single) or $25,000 (Married Joint) of qualified overtime compensation on top of the standard deduction.',
+  },
+  {
+    q: 'When will IRS direct deposits start arriving in 2027?',
+    a: 'Early e-filers with direct deposit (accepted late January 2027) typically receive refunds starting February 12–19, 2027. Returns claiming EITC or the refundable Additional Child Tax Credit (ACTC) are held under the federal PATH Act until mid-February, with first-wave deposits landing around March 2, 2027.',
+  },
+  {
+    q: 'Does TaxRefund2027 store my income or W-2 numbers?',
+    a: 'No. Every calculation and 1200×630 PNG snapshot runs 100% locally in your browser with zero account signup and zero server storage of your financial inputs.',
+  },
+];
+
+const faqJsonLd = {
+  '@context': 'https://schema.org',
+  '@type': 'FAQPage',
+  mainEntity: homeFaqs.map((f) => ({
+    '@type': 'Question',
+    name: f.q,
+    acceptedAnswer: { '@type': 'Answer', text: f.a },
+  })),
+};
+
+const jsonLd = [buildHomeJsonLd(), faqJsonLd];
+---
+
+<BaseLayout
+  title="Tax Refund Calculator 2027 — Exact IRS + Dependents"
+  description="Estimate your 2027 US federal tax refund with 7-bracket IRS math, $2,200 Child Tax Credit, qualified overtime deduction, EITC, and PATH Act deposit dates."
+  jsonLd={jsonLd}
+  hideNextSteps={true}
+>
+  <!-- Above-the-Fold Answer-First Hero & 2027 IRS Quick-Answer Strip -->
+  <section class="border-b" style="background:var(--surface);border-color:var(--border)">
+    <div class="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 pt-7 pb-6 space-y-5">
+      <div class="flex flex-col lg:flex-row lg:items-end justify-between gap-4">
+        <div class="space-y-2 max-w-3xl">
+          <div class="inline-flex items-center gap-2">
+            <span class="mercury-eyebrow" style="color:var(--accent)">2027 IRS Federal Tax Estimator</span>
+            <span class="font-mono text-[11px]" style="color:var(--slate)">· Source: irs.gov</span>
+          </div>
+          <h1 class="text-2xl sm:text-4xl font-medium tracking-tight leading-tight" style="color:var(--ink)">
+            Tax Refund Calculator 2027
+          </h1>
+          <p class="text-sm sm:text-base leading-relaxed" style="color:var(--muted)">
+            Calculate your exact 2027 IRS federal refund or tax owed in seconds — built with 7-bracket progressive math, <strong>$2,200 Child Tax Credit</strong>, <strong>qualified overtime &amp; tips deduction</strong>, EITC, and automatic PATH Act deposit date detection.
+          </p>
+        </div>
+
+        <div class="flex flex-wrap items-center gap-2 shrink-0">
+          <a href="/schedule/" class="mercury-btn-tint spring-press px-4 py-2 text-xs">
+            2027 Refund Schedule
+          </a>
+          <a href="/brackets/" class="mercury-btn-tint spring-press px-4 py-2 text-xs">
+            2027 Tax Brackets
+          </a>
+        </div>
+      </div>
+
+      <!-- Compact Answer-First 2027 IRS Benchmark Strip -->
+      <div class="grid grid-cols-2 lg:grid-cols-4 gap-3">
+        <div class="rounded-xl border px-4 py-3" style="background:var(--canvas);border-color:var(--border)">
+          <div class="mercury-eyebrow">2027 Standard Deduction</div>
+          <div class="mt-1 font-mono text-sm sm:text-base font-medium tabular-nums" style="color:var(--ink)">
+            $16,100 <span class="text-xs font-normal" style="color:var(--slate)">Single</span> · $32,200 <span class="text-xs font-normal" style="color:var(--slate)">MFJ</span>
+          </div>
+        </div>
+        <div class="rounded-xl border px-4 py-3" style="background:var(--canvas);border-color:var(--border)">
+          <div class="mercury-eyebrow">Child Tax Credit (CTC)</div>
+          <div class="mt-1 font-mono text-sm sm:text-base font-medium tabular-nums" style="color:var(--ink)">
+            $2,200 <span class="text-xs font-normal" style="color:var(--slate)">($1,700 ACTC refundable)</span>
+          </div>
+        </div>
+        <div class="rounded-xl border px-4 py-3" style="background:var(--canvas);border-color:var(--border)">
+          <div class="mercury-eyebrow">Overtime Deduction Cap</div>
+          <div class="mt-1 font-mono text-sm sm:text-base font-medium tabular-nums" style="color:var(--accent)">
+            $12,500 <span class="text-xs font-normal" style="color:var(--slate)">Single</span> · $25,000 <span class="text-xs font-normal" style="color:var(--slate)">MFJ</span>
+          </div>
+        </div>
+        <div class="rounded-xl border px-4 py-3" style="background:var(--canvas);border-color:var(--border)">
+          <div class="mercury-eyebrow">First 2027 Direct Deposits</div>
+          <div class="mt-1 font-mono text-sm sm:text-base font-medium tabular-nums" style="color:var(--ink)">
+            Feb 12–19 <span class="text-xs font-normal" style="color:var(--slate)">(PATH: Mar 2)</span>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Live Mercury Banking-Ledger Refund Calculator -->
+  <TaxRefundLedger />
+
+  <!-- Top US Tax Filing Software Comparison (Affiliate Showcase) -->
+  <div class="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 py-6">
+    <AffiliateShowcase
+      heading="Top US Tax Software to File Your 2027 Return"
+      subheading="Compare transparent federal and state e-filing fees across the five most widely used IRS-authorized providers."
+      sourceTag="home_tax_software"
+      items={SITE.defaultAffiliates.slice(0, 3)}
+    />
+  </div>
+
+  <!-- 10 High-Intent 2027 Tax Refund Scenarios -->
+  <section class="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 py-10 space-y-6">
+    <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-3">
+      <div class="space-y-1">
+        <span class="mercury-eyebrow">Verified 2027 Tax Scenarios</span>
+        <h2 class="text-xl sm:text-2xl font-medium" style="color:var(--ink)">
+          Jump to Your Salary, Dependent, or Overtime Breakdown
+        </h2>
+      </div>
+      <a href="/scenarios/" class="text-xs font-medium hover:underline" style="color:var(--accent)">
+        View all 10 scenarios →
+      </a>
+    </div>
+
+    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3">
+      {TAX_SCENARIOS.map((sc) => (
+        <a
+          href={`/scenarios/${sc.slug}/`}
+          class="mercury-panel p-4 flex flex-col justify-between gap-3 hover:border-[#5266EB] transition group"
+        >
+          <div class="space-y-1.5">
+            <span
+              class="inline-block rounded-full px-2 py-0.5 font-mono text-[10px]"
+              style="background:var(--lavender);color:var(--accent)"
+            >
+              {sc.badge}
+            </span>
+            <h3 class="text-sm font-medium leading-snug group-hover:text-[#5266EB] transition" style="color:var(--ink)">
+              {sc.shortLabel}
+            </h3>
+            <p class="text-xs leading-relaxed line-clamp-2" style="color:var(--slate)">
+              {sc.quickAnswer}
+            </p>
+          </div>
+          <span class="text-xs font-medium" style="color:var(--accent)">Open ledger →</span>
+        </a>
+      ))}
+    </div>
+  </section>
+
+  <!-- 6 Answer-First 2027 Tax Guides -->
+  <section class="border-t py-12" style="background:var(--surface);border-color:var(--border)">
+    <div class="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 space-y-6">
+      <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-3">
+        <div class="space-y-1">
+          <span class="mercury-eyebrow">2027 IRS Filing Guides</span>
+          <h2 class="text-xl sm:text-2xl font-medium" style="color:var(--ink)">
+            Refund Timing, PATH Act Holds &amp; Deduction Rules
+          </h2>
+        </div>
+        <a href="/guides/" class="text-xs font-medium hover:underline" style="color:var(--accent)">
+          Browse all guides →
+        </a>
+      </div>
+
+      <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+        {TAX_GUIDES.map((g) => (
+          <a
+            href={`/guides/${g.slug}/`}
+            class="mercury-panel-soft p-5 flex flex-col justify-between gap-3 hover:border-[#5266EB] transition group"
+          >
+            <div class="space-y-2">
+              <div class="flex items-center justify-between text-[11px] font-mono">
+                <span style="color:var(--accent)">{g.badge}</span>
+                <span style="color:var(--slate)">{g.readTime}</span>
+              </div>
+              <h3 class="text-base font-medium leading-snug group-hover:text-[#5266EB] transition" style="color:var(--ink)">
+                {g.h1}
+              </h3>
+              <p class="text-xs leading-relaxed line-clamp-3" style="color:var(--muted)">
+                {g.answerFirst}
+              </p>
+            </div>
+            <span class="text-xs font-medium" style="color:var(--accent)">Read guide →</span>
+          </a>
+        ))}
+      </div>
+    </div>
+  </section>
+
+  <!-- Mercury Accordion FAQ -->
+  <section class="mx-auto max-w-4xl px-4 sm:px-6 lg:px-8 py-12 space-y-6">
+    <div class="space-y-1">
+      <span class="mercury-eyebrow">Frequently Asked Questions</span>
+      <h2 class="text-xl sm:text-2xl font-medium" style="color:var(--ink)">
+        2027 Federal Tax Refund Questions Answered
+      </h2>
+    </div>
+
+    <div class="mercury-panel px-5 sm:px-6 divide-y" style="border-color:var(--border)">
+      {homeFaqs.map((faq, idx) => (
+        <details class="mercury-accordion py-4" open={idx === 0}>
+          <summary class="flex items-center justify-between gap-4 text-sm font-medium" style="color:var(--ink)">
+            <span>{faq.q}</span>
+            <span class="font-mono text-xs shrink-0" style="color:var(--accent)">+</span>
+          </summary>
+          <p class="mt-2.5 text-sm leading-relaxed" style="color:var(--muted)">
+            {faq.a}
+          </p>
+        </details>
+      ))}
+    </div>
+  </section>
+</BaseLayout>

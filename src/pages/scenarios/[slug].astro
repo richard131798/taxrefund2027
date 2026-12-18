@@ -1,0 +1,373 @@
+---
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import AffiliateShowcase from '../../components/AffiliateShowcase.astro';
+import { SITE } from '../../config/site';
+import { TAX_SCENARIOS, type TaxScenario } from '../../data/scenarios';
+import { calculateUsTaxRefund2027, formatUsd } from '../../lib/us-tax-2027';
+
+export function getStaticPaths() {
+  return TAX_SCENARIOS.map((sc) => ({
+    params: { slug: sc.slug },
+    props: { scenario: sc },
+  }));
+}
+
+interface Props {
+  scenario: TaxScenario;
+}
+
+const { scenario } = Astro.props;
+const res = calculateUsTaxRefund2027(scenario.input);
+
+const buildDeepLink = (withheldOverride?: number) => {
+  const params = new URLSearchParams({
+    status: scenario.input.filingStatus,
+    income: String(scenario.input.grossIncome),
+    withheld: String(withheldOverride ?? scenario.input.federalWithheld),
+    kids: String(scenario.input.qualifyingChildren),
+    other: String(scenario.input.otherDependents),
+    ot: String(scenario.input.overtimeTipsDeduction),
+    pretax: String(scenario.input.preTaxContributions),
+  });
+  if (scenario.input.isSelfEmployed) params.set('se', '1');
+  return `/?${params.toString()}#calculator`;
+};
+
+const deepLink = buildDeepLink();
+
+// Compute 4 realistic W-2 Box 2 / Quarterly 1040-ES Withholding Sensitivity levels
+const baseWithheld = scenario.input.federalWithheld;
+const round100 = (n: number) => Math.max(0, Math.round(n / 100) * 100);
+const withholdingLevels = [
+  { label: 'Under-Withheld (−20%)', amount: round100(baseWithheld * 0.8), isBase: false },
+  { label: 'Baseline Scenario', amount: baseWithheld, isBase: true },
+  { label: 'Conservative (+15%)', amount: round100(baseWithheld * 1.15), isBase: false },
+  { label: 'High Buffer (+30%)', amount: round100(baseWithheld * 1.3), isBase: false },
+].map((lvl) => {
+  const sim = calculateUsTaxRefund2027({ ...scenario.input, federalWithheld: lvl.amount });
+  return {
+    ...lvl,
+    grossIncome: sim.grossIncome,
+    netTaxLiability: sim.netTaxLiability,
+    federalWithheld: sim.federalWithheld,
+    refundOrOwed: sim.refundOrOwed,
+    isRefund: sim.isRefund,
+    link: buildDeepLink(lvl.amount),
+  };
+});
+
+const scenarioSummaryText = [
+  `${scenario.h1} (${SITE.url}/scenarios/${scenario.slug}/)`,
+  `Filing Status: ${res.filingStatusLabel}`,
+  `Gross Income: ${formatUsd(res.grossIncome)} | Taxable Income: ${formatUsd(res.taxableIncome)}`,
+  `Deduction Used: ${formatUsd(res.deductionUsed)} | Total Credits: ${formatUsd(res.totalCredits)}`,
+  `Net Federal Tax Liability: ${formatUsd(res.netTaxLiability)} | Box 2 Withheld: ${formatUsd(res.federalWithheld)}`,
+  `${res.isRefund ? 'Estimated 2027 Refund' : 'Estimated 2027 Tax Owed'}: ${res.isRefund ? '+' : '-'}${formatUsd(res.refundOrOwed)} (${res.effectiveTaxRate}% effective / ${res.marginalTaxRate}% marginal)`,
+  `Projected IRS Deposit Window: ${res.estimatedDepositWindow}`,
+].join('\n');
+
+const related = TAX_SCENARIOS.filter((s) => scenario.relatedSlugs.includes(s.slug));
+
+const jsonLd = [
+  {
+    '@context': 'https://schema.org',
+    '@type': 'BreadcrumbList',
+    itemListElement: [
+      { '@type': 'ListItem', position: 1, name: 'Home', item: `${SITE.url}/` },
+      { '@type': 'ListItem', position: 2, name: 'Scenarios', item: `${SITE.url}/scenarios/` },
+      { '@type': 'ListItem', position: 3, name: scenario.shortLabel, item: `${SITE.url}/scenarios/${scenario.slug}/` },
+    ],
+  },
+  {
+    '@context': 'https://schema.org',
+    '@type': 'WebApplication',
+    name: `${scenario.shortLabel} — 2027 Tax Refund Calculator`,
+    url: `${SITE.url}/scenarios/${scenario.slug}/`,
+    applicationCategory: 'FinanceApplication',
+    operatingSystem: 'Any',
+    description: scenario.description,
+    offers: {
+      '@type': 'Offer',
+      price: '0',
+      priceCurrency: 'USD',
+    },
+  },
+  {
+    '@context': 'https://schema.org',
+    '@type': 'FAQPage',
+    mainEntity: scenario.faqs.map((f) => ({
+      '@type': 'Question',
+      name: f.q,
+      acceptedAnswer: { '@type': 'Answer', text: f.a },
+    })),
+  },
+];
+---
+
+<BaseLayout
+  title={scenario.title}
+  description={scenario.description}
+  jsonLd={jsonLd}
+>
+  <article class="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8 py-10 space-y-8">
+    <!-- Breadcrumb -->
+    <nav aria-label="Breadcrumb" class="flex items-center gap-2 text-xs" style="color:var(--slate)">
+      <a href="/" class="hover:underline">Home</a>
+      <span>/</span>
+      <a href="/scenarios/" class="hover:underline">Scenarios</a>
+      <span>/</span>
+      <span style="color:var(--ink)">{scenario.shortLabel}</span>
+    </nav>
+
+    <!-- Answer-First Hero + Live Computed Ledger Summary -->
+    <div class="mercury-panel p-6 sm:p-8 space-y-5">
+      <div class="flex flex-wrap items-center justify-between gap-3">
+        <div class="flex items-center gap-2">
+          <span class="rounded-full px-2.5 py-0.5 font-mono text-[10px]" style="background:var(--lavender);color:var(--accent)">
+            {scenario.badge}
+          </span>
+          <span class="mercury-eyebrow">IRS 2026 Tax Year · Filed Spring 2027</span>
+        </div>
+        <div class="flex flex-wrap items-center gap-2">
+          <button
+            type="button"
+            id="btn-copy-scenario"
+            data-copy-text={scenarioSummaryText}
+            class="mercury-btn-tint spring-press px-3.5 py-2 text-xs cursor-pointer"
+          >
+            Copy Scenario Summary
+          </button>
+          <a href={deepLink} class="mercury-btn-primary spring-press px-4 py-2 text-xs">
+            Customize in Calculator →
+          </a>
+        </div>
+      </div>
+
+      <h1 class="text-2xl sm:text-4xl font-medium tracking-tight" style="color:var(--ink)">
+        {scenario.h1}
+      </h1>
+
+      <div class="mercury-lavender-card p-4 text-sm leading-relaxed" style="color:var(--ink-plum)">
+        <strong>Quick Answer:</strong> {scenario.quickAnswer}
+      </div>
+
+      <p class="text-sm sm:text-base leading-relaxed" style="color:var(--muted)">
+        {scenario.uniqueIntro}
+      </p>
+
+      <!-- 4-Stat Banking Ledger Strip -->
+      <div class="grid grid-cols-2 lg:grid-cols-4 gap-3 pt-2">
+        <div class="rounded-xl border p-4" style="background:var(--canvas);border-color:var(--border)">
+          <div class="mercury-eyebrow">{res.isRefund ? 'Estimated Refund' : 'Estimated Tax Owed'}</div>
+          <div class="mt-1 font-mono text-2xl font-medium tabular-nums" style={`color:${res.isRefund ? 'var(--positive)' : 'var(--negative)'}`}>
+            {res.isRefund ? '+' : '−'}{formatUsd(res.refundOrOwed)}
+          </div>
+        </div>
+        <div class="rounded-xl border p-4" style="background:var(--canvas);border-color:var(--border)">
+          <div class="mercury-eyebrow">Taxable Income</div>
+          <div class="mt-1 font-mono text-2xl font-medium tabular-nums" style="color:var(--ink)">
+            {formatUsd(res.taxableIncome)}
+          </div>
+        </div>
+        <div class="rounded-xl border p-4" style="background:var(--canvas);border-color:var(--border)">
+          <div class="mercury-eyebrow">Effective / Marginal</div>
+          <div class="mt-1 font-mono text-2xl font-medium tabular-nums" style="color:var(--accent)">
+            {res.effectiveTaxRate}% / {res.marginalTaxRate}%
+          </div>
+        </div>
+        <div class="rounded-xl border p-4" style="background:var(--canvas);border-color:var(--border)">
+          <div class="mercury-eyebrow">Deposit Window</div>
+          <div class="mt-1 text-xs sm:text-sm font-medium leading-snug" style="color:var(--ink)">
+            {res.estimatedDepositWindow}
+          </div>
+        </div>
+      </div>
+      <div id="scenario-copy-toast" class="hidden text-right font-mono text-[11px]" style="color:var(--accent)"></div>
+    </div>
+
+    <!-- Box 2 Withholding Sensitivity Table (Computed via us-tax-2027.ts) -->
+    <div class="mercury-panel overflow-hidden">
+      <div class="px-5 py-4 border-b flex flex-wrap items-center justify-between gap-2" style="background:var(--surface-tint);border-color:var(--border)">
+        <h2 class="text-base font-medium" style="color:var(--ink)">
+          {scenario.input.isSelfEmployed ? 'Quarterly 1040-ES Payment Sensitivity Table (2027)' : 'W-2 Box 2 Withholding Sensitivity Table (2027)'}
+        </h2>
+        <span class="font-mono text-[11px]" style="color:var(--slate)">
+          4 Realistic Withholding Levels · {res.filingStatusLabel}
+        </span>
+      </div>
+      <div class="overflow-x-auto">
+        <table class="w-full text-left text-xs sm:text-sm border-collapse">
+          <thead>
+            <tr class="border-b" style="background:var(--canvas);border-color:var(--border)">
+              <th class="px-4 py-3 mercury-eyebrow">Withholding Level</th>
+              <th class="px-4 py-3 mercury-eyebrow">Gross Income</th>
+              <th class="px-4 py-3 mercury-eyebrow">Net Tax Liability</th>
+              <th class="px-4 py-3 mercury-eyebrow">Box 2 Withheld</th>
+              <th class="px-4 py-3 mercury-eyebrow">Exact Refund / Owed</th>
+              <th class="px-4 py-3 mercury-eyebrow">Action</th>
+            </tr>
+          </thead>
+          <tbody class="divide-y font-mono tabular-nums" style="border-color:var(--border)">
+            {withholdingLevels.map((row) => (
+              <tr style={row.isBase ? 'background:rgba(237,236,251,0.45)' : ''}>
+                <td class="px-4 py-3 font-sans font-medium" style="color:var(--ink)">
+                  {row.label}
+                </td>
+                <td class="px-4 py-3" style="color:var(--muted)">{formatUsd(row.grossIncome)}</td>
+                <td class="px-4 py-3" style="color:var(--ink)">
+                  {row.netTaxLiability < 0 ? `−${formatUsd(row.netTaxLiability)}` : formatUsd(row.netTaxLiability)}
+                </td>
+                <td class="px-4 py-3" style="color:var(--ink)">{formatUsd(row.federalWithheld)}</td>
+                <td
+                  class="px-4 py-3 font-semibold"
+                  style={`color:${row.isRefund ? 'var(--positive)' : 'var(--negative)'}`}
+                >
+                  {row.isRefund ? `Refund +${formatUsd(row.refundOrOwed)}` : `Owed −${formatUsd(row.refundOrOwed)}`}
+                </td>
+                <td class="px-4 py-3 font-sans">
+                  <a href={row.link} class="text-xs font-medium hover:underline" style="color:var(--accent)">
+                    Load →
+                  </a>
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- Waterfall + Key Drivers Split -->
+    <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+      <div class="lg:col-span-7 mercury-panel overflow-hidden">
+        <div class="px-5 py-4 border-b flex items-center justify-between" style="background:var(--surface-tint);border-color:var(--border)">
+          <h2 class="text-base font-medium" style="color:var(--ink)">Exact 2027 IRS Deduction &amp; Credit Waterfall</h2>
+          <span class="font-mono text-[11px]" style="color:var(--slate)">{res.filingStatusLabel}</span>
+        </div>
+        <div class="divide-y" style="border-color:var(--border)">
+          {res.waterfall.map((step) => (
+            <div class="px-5 py-3 flex items-center justify-between gap-4 text-xs sm:text-sm">
+              <div>
+                <div class="font-medium" style="color:var(--ink)">{step.label}</div>
+                <div class="text-xs" style="color:var(--slate)">{step.note}</div>
+              </div>
+              <div
+                class="font-mono tabular-nums font-medium shrink-0"
+                style={
+                  step.highlight === 'primary'
+                    ? 'color:var(--accent);font-weight:600;'
+                    : step.highlight === 'positive'
+                      ? 'color:var(--positive);'
+                      : step.highlight === 'negative'
+                        ? 'color:var(--negative);'
+                        : 'color:var(--ink);'
+                }
+              >
+                {step.sign === '=' ? '' : step.sign}{formatUsd(step.amount)}
+              </div>
+            </div>
+          ))}
+        </div>
+      </div>
+
+      <div class="lg:col-span-5 space-y-5">
+        <div class="mercury-panel p-5 space-y-3">
+          <h2 class="text-base font-medium" style="color:var(--ink)">What Drives This 2027 Result</h2>
+          <ul class="list-disc pl-5 space-y-2 text-sm leading-relaxed" style="color:var(--muted)">
+            {scenario.keyDrivers.map((d) => <li>{d}</li>)}
+          </ul>
+        </div>
+
+        <div class="mercury-panel p-5 space-y-3 border-l-4" style="border-left-color:var(--accent)">
+          <div class="flex items-center justify-between gap-2">
+            <h2 class="text-base font-medium" style="color:var(--ink)">Who Should Skip / IRS Limitations</h2>
+            <span class="font-mono text-[10px]" style="color:var(--slate)">YMYL · irs.gov</span>
+          </div>
+          <ul class="list-disc pl-5 space-y-2 text-sm leading-relaxed" style="color:var(--muted)">
+            {scenario.whoShouldSkip.map((w) => <li>{w}</li>)}
+          </ul>
+          <p class="text-xs leading-relaxed pt-2 border-t" style="border-color:var(--border);color:var(--slate)">
+            <strong>IRS Verification Note:</strong> Modeled on IRS Rev. Proc. 2025-32 federal brackets and Form 1040 rules (<a href="https://www.irs.gov/" target="_blank" rel="noopener noreferrer" class="underline" style="color:var(--accent)">irs.gov</a>). Excludes state income tax, Alternative Minimum Tax (AMT), Net Investment Income Tax (3.8% NIIT), and ACA Form 8962 reconciliations. Confirm final figures with IRS Publication 17 or a licensed CPA before filing.
+          </p>
+        </div>
+      </div>
+    </div>
+
+    <!-- Contextual Affiliate Showcase -->
+    <AffiliateShowcase
+      heading={`Best Tax Software for ${scenario.shortLabel} Filers (2027)`}
+      sourceTag={`scenario_${scenario.slug}`}
+      items={SITE.defaultAffiliates.slice(0, 3)}
+    />
+
+    <!-- Scenario FAQ -->
+    <div class="mercury-panel px-6 divide-y" style="border-color:var(--border)">
+      {scenario.faqs.map((f, idx) => (
+        <details class="mercury-accordion py-4" open={idx === 0}>
+          <summary class="flex items-center justify-between gap-4 text-sm font-medium" style="color:var(--ink)">
+            <span>{f.q}</span>
+            <span class="font-mono text-xs" style="color:var(--accent)">+</span>
+          </summary>
+          <p class="mt-2.5 text-sm leading-relaxed" style="color:var(--muted)">{f.a}</p>
+        </details>
+      ))}
+    </div>
+
+    <!-- Related Scenarios -->
+    {related.length > 0 && (
+      <div class="space-y-3">
+        <span class="mercury-eyebrow">Related 2027 Scenarios</span>
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+          {related.map((r) => (
+            <a href={`/scenarios/${r.slug}/`} class="mercury-panel p-4 hover:border-[#5266EB] transition space-y-1">
+              <div class="font-mono text-[10px]" style="color:var(--accent)">{r.badge}</div>
+              <div class="text-sm font-medium" style="color:var(--ink)">{r.shortLabel}</div>
+              <div class="text-xs line-clamp-2" style="color:var(--slate)">{r.quickAnswer}</div>
+            </a>
+          ))}
+        </div>
+      </div>
+    )}
+  </article>
+</BaseLayout>
+
+<script is:inline>
+  (function () {
+    var btn = document.getElementById('btn-copy-scenario');
+    var toast = document.getElementById('scenario-copy-toast');
+    if (!btn) return;
+    function fallbackCopy(text) {
+      try {
+        var ta = document.createElement('textarea');
+        ta.value = text;
+        ta.setAttribute('readonly', '');
+        ta.style.position = 'fixed';
+        ta.style.opacity = '0';
+        document.body.appendChild(ta);
+        ta.select();
+        var ok = document.execCommand('copy');
+        document.body.removeChild(ta);
+        return ok;
+      } catch (e) {
+        return false;
+      }
+    }
+    function notify(msg) {
+      if (!toast) return;
+      toast.textContent = msg;
+      toast.classList.remove('hidden');
+      setTimeout(function () { toast.classList.add('hidden'); }, 2500);
+    }
+    btn.addEventListener('click', function () {
+      var text = btn.getAttribute('data-copy-text') || '';
+      if (!text) return;
+      if (navigator.clipboard && typeof navigator.clipboard.writeText === 'function') {
+        navigator.clipboard.writeText(text).then(
+          function () { notify('Copied 2027 scenario summary to clipboard.'); },
+          function () { notify(fallbackCopy(text) ? 'Copied 2027 scenario summary to clipboard.' : 'Copy unavailable.'); }
+        );
+      } else {
+        notify(fallbackCopy(text) ? 'Copied 2027 scenario summary to clipboard.' : 'Copy unavailable.');
+      }
+    });
+  })();
+</script>

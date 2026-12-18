@@ -1,0 +1,137 @@
+---
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import { SITE } from '../../config/site';
+import { TAX_SCENARIOS } from '../../data/scenarios';
+import { calculateUsTaxRefund2027, formatUsd, FILING_STATUS_SHORT } from '../../lib/us-tax-2027';
+
+const computedScenarios = TAX_SCENARIOS.map((sc) => ({
+  sc,
+  res: calculateUsTaxRefund2027(sc.input),
+}));
+
+const jsonLd = [
+  {
+    '@context': 'https://schema.org',
+    '@type': 'BreadcrumbList',
+    itemListElement: [
+      { '@type': 'ListItem', position: 1, name: 'Home', item: `${SITE.url}/` },
+      { '@type': 'ListItem', position: 2, name: 'Scenarios', item: `${SITE.url}/scenarios/` },
+    ],
+  },
+  {
+    '@context': 'https://schema.org',
+    '@type': 'ItemList',
+    name: '2027 Federal Tax Refund Scenarios',
+    itemListElement: TAX_SCENARIOS.map((sc, idx) => ({
+      '@type': 'ListItem',
+      position: idx + 1,
+      name: sc.h1,
+      url: `${SITE.url}/scenarios/${sc.slug}/`,
+    })),
+  },
+];
+---
+
+<BaseLayout
+  title="2027 Tax Refund Scenarios — Salary, Kids & Overtime"
+  description="Browse 10 pre-calculated 2027 IRS federal tax refund scenarios: dependents, overtime deduction, $50k–$150k salaries, Head of Household, 1099, and EITC."
+  jsonLd={jsonLd}
+>
+  <section class="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8 py-10 space-y-8">
+    <div class="mercury-panel p-6 sm:p-8 flex flex-col sm:flex-row sm:items-end justify-between gap-4">
+      <div class="space-y-2 max-w-2xl">
+        <span class="mercury-eyebrow" style="color:var(--accent)">10 Verified IRS Ledgers · irs.gov</span>
+        <h1 class="text-2xl sm:text-4xl font-medium tracking-tight" style="color:var(--ink)">
+          2027 Federal Tax Refund Scenarios
+        </h1>
+        <p class="text-sm sm:text-base" style="color:var(--muted)">
+          Select a salary, family, overtime, or 1099 profile below to inspect the exact 2027 IRS 7-bracket waterfall and Box 2 withholding sensitivity table — or load it directly into the live calculator.
+        </p>
+      </div>
+      <a href="/#calculator" class="mercury-btn-primary spring-press px-4 py-2 text-xs shrink-0 text-center">
+        Open Blank Calculator →
+      </a>
+    </div>
+
+    <!-- Side-by-Side 10-Scenario Comparison Table -->
+    <div class="mercury-panel overflow-hidden">
+      <div class="px-5 py-4 border-b flex flex-wrap items-center justify-between gap-2" style="background:var(--surface-tint);border-color:var(--border)">
+        <h2 class="text-base font-medium" style="color:var(--ink)">All 10 Pre-Calculated 2027 Taxpayer Scenarios Side-by-Side</h2>
+        <span class="font-mono text-[11px]" style="color:var(--slate)">Computed via 2027 IRS 7-Bracket Engine</span>
+      </div>
+      <div class="overflow-x-auto">
+        <table class="w-full text-left text-xs sm:text-sm border-collapse">
+          <thead>
+            <tr class="border-b" style="background:var(--canvas);border-color:var(--border)">
+              <th class="px-4 py-3 mercury-eyebrow">Scenario</th>
+              <th class="px-4 py-3 mercury-eyebrow">Status</th>
+              <th class="px-4 py-3 mercury-eyebrow">Gross Income</th>
+              <th class="px-4 py-3 mercury-eyebrow">Taxable Income</th>
+              <th class="px-4 py-3 mercury-eyebrow">Eff / Marg</th>
+              <th class="px-4 py-3 mercury-eyebrow">Est. Refund / Owed</th>
+            </tr>
+          </thead>
+          <tbody class="divide-y font-mono tabular-nums" style="border-color:var(--border)">
+            {computedScenarios.map(({ sc, res }) => (
+              <tr>
+                <td class="px-4 py-3 font-sans font-medium">
+                  <a href={`/scenarios/${sc.slug}/`} class="hover:underline" style="color:var(--accent)">
+                    {sc.shortLabel}
+                  </a>
+                </td>
+                <td class="px-4 py-3" style="color:var(--slate)">{FILING_STATUS_SHORT[sc.input.filingStatus]}</td>
+                <td class="px-4 py-3" style="color:var(--ink)">{formatUsd(res.grossIncome)}</td>
+                <td class="px-4 py-3" style="color:var(--muted)">{formatUsd(res.taxableIncome)}</td>
+                <td class="px-4 py-3" style="color:var(--ink)">{res.effectiveTaxRate}% / {res.marginalTaxRate}%</td>
+                <td class="px-4 py-3 font-semibold" style={`color:${res.isRefund ? 'var(--positive)' : 'var(--negative)'}`}>
+                  {res.isRefund ? `+${formatUsd(res.refundOrOwed)}` : `−${formatUsd(res.refundOrOwed)}`}
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+      {computedScenarios.map(({ sc, res }) => (
+        <a
+          href={`/scenarios/${sc.slug}/`}
+          class="mercury-panel p-5 flex flex-col justify-between gap-4 hover:border-[#5266EB] transition group"
+        >
+          <div class="space-y-2">
+            <div class="flex items-center justify-between gap-2">
+              <span class="rounded-full px-2.5 py-0.5 font-mono text-[10px]" style="background:var(--lavender);color:var(--accent)">
+                {sc.badge}
+              </span>
+              <span class="font-mono text-xs font-medium tabular-nums" style={`color:${res.isRefund ? 'var(--positive)' : 'var(--negative)'}`}>
+                {res.isRefund ? 'Est. Refund +' : 'Est. Owed −'}{formatUsd(res.refundOrOwed)}
+              </span>
+            </div>
+            <h2 class="text-base sm:text-lg font-medium group-hover:text-[#5266EB] transition" style="color:var(--ink)">
+              {sc.h1}
+            </h2>
+            <p class="text-xs leading-relaxed" style="color:var(--muted)">
+              {sc.quickAnswer}
+            </p>
+          </div>
+          <div class="pt-3 border-t flex items-center justify-between text-xs font-mono" style="border-color:var(--border);color:var(--slate)">
+            <span>{res.effectiveTaxRate}% eff · {res.marginalTaxRate}% marg</span>
+            <span class="font-sans font-medium" style="color:var(--accent)">Inspect breakdown →</span>
+          </div>
+        </a>
+      ))}
+    </div>
+
+    <!-- How to Pick & Customize -->
+    <div class="mercury-panel p-6 space-y-3">
+      <h2 class="text-base font-medium" style="color:var(--ink)">How to Use These 2027 Tax Refund Scenarios</h2>
+      <ul class="list-disc pl-5 space-y-1.5 text-sm leading-relaxed" style="color:var(--muted)">
+        <li>Pick the filing status and income band closest to your 2026 W-2 Box 1 wages or 1099 net profit.</li>
+        <li>Check the <strong>W-2 Box 2 Withholding Sensitivity Table</strong> inside each scenario to see how under- or over-withholding swings your refund or balance due.</li>
+        <li>Click <strong>Customize in Calculator</strong> on any scenario to pre-load exact values into the <a href="/#calculator" class="underline" style="color:var(--accent)">live 2027 Tax Refund Calculator</a> and adjust 401(k), HSA, or overtime deductions.</li>
+        <li>Cross-check deposit timing in the <a href="/schedule/" class="underline" style="color:var(--accent)">2027 IRS Direct Deposit Schedule</a> and rate ceilings in the <a href="/brackets/" class="underline" style="color:var(--accent)">2027 Tax Brackets table</a>.</li>
+      </ul>
+    </div>
+  </section>
+</BaseLayout>

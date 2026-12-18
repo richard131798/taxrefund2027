@@ -1,0 +1,280 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+import AffiliateShowcase from '../components/AffiliateShowcase.astro';
+import { SITE } from '../config/site';
+import {
+  TAX_BRACKETS_2027,
+  STANDARD_DEDUCTION_2027,
+  formatUsd,
+} from '../lib/us-tax-2027';
+
+const bracketFaqs = [
+  {
+    q: 'What are the 2027 federal standard deductions?',
+    a: 'For Tax Year 2026 returns filed in Spring 2027 (citing irs.gov Rev. Proc. 2025-32), the standard deduction is $16,100 for Single and Married Filing Separately, $24,150 for Head of Household, and $32,200 for Married Filing Jointly.',
+  },
+  {
+    q: 'Does entering the 22% tax bracket mean all my income is taxed at 22%?',
+    a: 'No. Federal brackets are progressive. Only taxable dollars above $50,400 (Single) or $100,800 (Married Filing Jointly) are taxed at 22%; earlier slices remain taxed at 10% and 12%.',
+  },
+  {
+    q: 'How do 401(k), HSA, and qualified overtime deductions affect my tax bracket?',
+    a: 'Pre-tax 401(k) and HSA contributions reduce your Adjusted Gross Income (AGI), while the qualified overtime deduction (up to $12,500 Single / $25,000 MFJ) stacks on top of the standard deduction to push top dollars down into a lower marginal bracket.',
+  },
+];
+
+const jsonLd = [
+  {
+    '@context': 'https://schema.org',
+    '@type': 'BreadcrumbList',
+    itemListElement: [
+      { '@type': 'ListItem', position: 1, name: 'Home', item: `${SITE.url}/` },
+      { '@type': 'ListItem', position: 2, name: '2027 Tax Brackets', item: `${SITE.url}/brackets/` },
+    ],
+  },
+  {
+    '@context': 'https://schema.org',
+    '@type': 'Article',
+    headline: '2027 Federal Income Tax Brackets & Standard Deductions',
+    description:
+      'Official 2026-filed-in-2027 IRS 7-bracket federal income tax rates (10%–37%) and standard deductions ($16,100 Single / $32,200 MFJ / $24,150 HoH).',
+    author: { '@type': 'Organization', name: SITE.name },
+    publisher: { '@type': 'Organization', name: SITE.name },
+    mainEntityOfPage: `${SITE.url}/brackets/`,
+  },
+  {
+    '@context': 'https://schema.org',
+    '@type': 'FAQPage',
+    mainEntity: bracketFaqs.map((f) => ({
+      '@type': 'Question',
+      name: f.q,
+      acceptedAnswer: { '@type': 'Answer', text: f.a },
+    })),
+  },
+];
+
+const statuses = [
+  { key: 'single' as const, label: 'Single' },
+  { key: 'married_joint' as const, label: 'Married Filing Jointly' },
+  { key: 'head_of_household' as const, label: 'Head of Household' },
+  { key: 'married_separate' as const, label: 'Married Filing Separately' },
+];
+
+const bracketQuickCopy = [
+  '2027 US Federal Tax Brackets & Standard Deductions (taxrefund2027.com)',
+  'Standard Deductions: Single $16,100 | Married Joint $32,200 | Head of Household $24,150 | Married Separate $16,100',
+  '10% Bracket: Single $0–$12,400 | MFJ $0–$24,800 | HoH $0–$17,700',
+  '12% Bracket: Single $12,400–$50,400 | MFJ $24,800–$100,800 | HoH $17,700–$67,450',
+  '22% Bracket: Single $50,400–$105,700 | MFJ $100,800–$211,400 | HoH $67,450–$105,700',
+  '24% Bracket: Single $105,700–$201,775 | MFJ $211,400–$403,550 | HoH $105,700–$201,750',
+].join('\n');
+---
+
+<BaseLayout
+  title="2027 Federal Tax Brackets & Standard Deduction Table"
+  description="Official 2026-filed-in-2027 IRS 7-bracket federal income tax rates (10%–37%) and standard deductions ($16,100 Single / $32,200 MFJ / $24,150 HoH)."
+  jsonLd={jsonLd}
+>
+  <section class="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8 py-10 space-y-8">
+    <!-- Answer-First Header -->
+    <div class="mercury-panel p-6 sm:p-8 space-y-4">
+      <div class="flex flex-wrap items-center justify-between gap-3">
+        <span class="mercury-eyebrow" style="color:var(--accent)">IRS Inflation-Adjusted Rates · irs.gov</span>
+        <div class="flex flex-wrap items-center gap-2">
+          <button
+            type="button"
+            id="btn-copy-brackets"
+            data-copy-text={bracketQuickCopy}
+            class="mercury-btn-tint spring-press px-3.5 py-2 text-xs cursor-pointer"
+          >
+            Copy 2027 Bracket Summary
+          </button>
+          <a href="/#calculator" class="mercury-btn-primary spring-press px-4 py-2 text-xs">
+            Calculate My Effective Rate →
+          </a>
+        </div>
+      </div>
+      <h1 class="text-2xl sm:text-4xl font-medium tracking-tight" style="color:var(--ink)">
+        2027 Federal Income Tax Brackets &amp; Standard Deductions
+      </h1>
+      <p class="text-sm sm:text-base leading-relaxed max-w-3xl" style="color:var(--muted)">
+        The US federal income tax uses <strong>7 progressive marginal brackets (10%, 12%, 22%, 24%, 32%, 35%, and 37%)</strong> applied only to <em>taxable income</em> — after subtracting your 2027 standard deduction ($16,100 Single / $32,200 Married Joint / $24,150 Head of Household), pre-tax 401(k)/HSA contributions, and qualified overtime deductions.
+      </p>
+      <div id="brackets-copy-toast" class="hidden text-right font-mono text-[11px]" style="color:var(--accent)"></div>
+    </div>
+
+    <!-- Standard Deduction Summary Cards -->
+    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+      {statuses.map((st) => (
+        <div class="mercury-panel p-5 space-y-1.5">
+          <div class="mercury-eyebrow">{st.label}</div>
+          <div class="font-mono text-2xl font-medium tabular-nums" style="color:var(--accent)">
+            {formatUsd(STANDARD_DEDUCTION_2027[st.key])}
+          </div>
+          <div class="text-xs" style="color:var(--slate)">2027 Standard Deduction</div>
+        </div>
+      ))}
+    </div>
+
+    <!-- 7-Bracket Unified Comparison Table -->
+    <div class="mercury-panel overflow-hidden">
+      <div class="px-5 py-4 border-b flex items-center justify-between" style="background:var(--surface-tint);border-color:var(--border)">
+        <h2 class="text-base font-medium" style="color:var(--ink)">2027 IRS Marginal Tax Brackets (Tax Year 2026 Return)</h2>
+        <span class="font-mono text-[11px]" style="color:var(--slate)">Taxable Income Ranges</span>
+      </div>
+      <div class="overflow-x-auto">
+        <table class="w-full text-left text-xs sm:text-sm border-collapse">
+          <thead>
+            <tr class="border-b" style="background:var(--canvas);border-color:var(--border)">
+              <th class="px-4 py-3 mercury-eyebrow">Tax Rate</th>
+              <th class="px-4 py-3 mercury-eyebrow">Single</th>
+              <th class="px-4 py-3 mercury-eyebrow">Married Filing Jointly</th>
+              <th class="px-4 py-3 mercury-eyebrow">Head of Household</th>
+              <th class="px-4 py-3 mercury-eyebrow">Married Separate</th>
+            </tr>
+          </thead>
+          <tbody class="divide-y font-mono tabular-nums" style="border-color:var(--border)">
+            {TAX_BRACKETS_2027.single.map((b, idx) => {
+              const fmtRange = (min: number, max: number | null) =>
+                max === null ? `Over ${formatUsd(min)}` : `${formatUsd(min)} – ${formatUsd(max)}`;
+              const mfj = TAX_BRACKETS_2027.married_joint[idx];
+              const hoh = TAX_BRACKETS_2027.head_of_household[idx];
+              const mfs = TAX_BRACKETS_2027.married_separate[idx];
+              return (
+                <tr>
+                  <td class="px-4 py-3 font-semibold" style="color:var(--accent)">
+                    {Math.round(b.rate * 100)}%
+                  </td>
+                  <td class="px-4 py-3" style="color:var(--ink)">{fmtRange(b.min, b.max)}</td>
+                  <td class="px-4 py-3" style="color:var(--ink)">{fmtRange(mfj.min, mfj.max)}</td>
+                  <td class="px-4 py-3" style="color:var(--ink)">{fmtRange(hoh.min, hoh.max)}</td>
+                  <td class="px-4 py-3" style="color:var(--muted)">{fmtRange(mfs.min, mfs.max)}</td>
+                </tr>
+              );
+            })}
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- Marginal vs. Effective Rate Explainer -->
+    <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+      <div class="mercury-panel p-6 space-y-2">
+        <span class="mercury-eyebrow">Marginal vs. Effective Rate</span>
+        <h2 class="text-lg font-medium" style="color:var(--ink)">Why Moving Up a Bracket Never Lowers Take-Home Pay</h2>
+        <p class="text-sm leading-relaxed" style="color:var(--muted)">
+          Only the dollars <strong>above</strong> a bracket threshold are taxed at the higher rate. A Single filer with $55,000 in taxable income pays 10% on the first $12,400, 12% on the next $38,000, and 22% only on the final $4,600 — never 22% on the whole paycheck.
+        </p>
+      </div>
+      <div class="mercury-lavender-card p-6 space-y-3">
+        <span class="mercury-eyebrow" style="color:var(--accent)">2027 Key Credit &amp; Deduction Caps</span>
+        <ul class="space-y-1.5 text-sm" style="color:var(--ink-plum)">
+          <li><strong>Child Tax Credit:</strong> $2,200/child under 17 ($1,700 refundable ACTC)</li>
+          <li><strong>Other Dependent Credit:</strong> $500 per qualifying dependent 17+</li>
+          <li><strong>Qualified Overtime Deduction:</strong> Up to $12,500 Single / $25,000 MFJ</li>
+          <li><strong>EITC Maximum:</strong> Up to $8,231 (3+ qualifying children)</li>
+        </ul>
+      </div>
+    </div>
+
+    <!-- Internal Links to Scenarios & Guides -->
+    <div class="mercury-panel p-6 space-y-4">
+      <div class="flex flex-wrap items-center justify-between gap-2">
+        <div>
+          <span class="mercury-eyebrow">Apply These Brackets to Your Income</span>
+          <h2 class="text-lg font-medium mt-1" style="color:var(--ink)">Worked 2027 Salary Scenarios &amp; Filing Guides</h2>
+        </div>
+        <a href="/#calculator" class="mercury-btn-primary spring-press px-4 py-2 text-xs">
+          Open 2027 Tax Calculator →
+        </a>
+      </div>
+      <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3 text-xs">
+        <a href="/scenarios/50k-single/" class="rounded-lg border p-3.5 hover:border-[#5266EB] transition block" style="background:var(--canvas);border-color:var(--border)">
+          <div class="font-mono text-[10px]" style="color:var(--accent)">12% BRACKET</div>
+          <div class="font-medium mt-0.5" style="color:var(--ink)">$50,000 Single Salary Breakdown →</div>
+        </a>
+        <a href="/scenarios/75k-single/" class="rounded-lg border p-3.5 hover:border-[#5266EB] transition block" style="background:var(--canvas);border-color:var(--border)">
+          <div class="font-mono text-[10px]" style="color:var(--accent)">22% MARGINAL</div>
+          <div class="font-medium mt-0.5" style="color:var(--ink)">$75,000 Single Salary Breakdown →</div>
+        </a>
+        <a href="/scenarios/100k-married/" class="rounded-lg border p-3.5 hover:border-[#5266EB] transition block" style="background:var(--canvas);border-color:var(--border)">
+          <div class="font-mono text-[10px]" style="color:var(--accent)">$32,200 STD DED</div>
+          <div class="font-medium mt-0.5" style="color:var(--ink)">$100,000 Married Joint Breakdown →</div>
+        </a>
+        <a href="/scenarios/head-of-household/" class="rounded-lg border p-3.5 hover:border-[#5266EB] transition block" style="background:var(--canvas);border-color:var(--border)">
+          <div class="font-mono text-[10px]" style="color:var(--accent)">$24,150 STD DED</div>
+          <div class="font-medium mt-0.5" style="color:var(--ink)">Head of Household Tax Ledger →</div>
+        </a>
+        <a href="/guides/standard-vs-itemized-2027/" class="rounded-lg border p-3.5 hover:border-[#5266EB] transition block" style="background:var(--canvas);border-color:var(--border)">
+          <div class="font-mono text-[10px]" style="color:var(--accent)">GUIDE</div>
+          <div class="font-medium mt-0.5" style="color:var(--ink)">Standard vs. Itemized Deduction 2027 →</div>
+        </a>
+        <a href="/guides/w4-withholding-check-2027/" class="rounded-lg border p-3.5 hover:border-[#5266EB] transition block" style="background:var(--canvas);border-color:var(--border)">
+          <div class="font-mono text-[10px]" style="color:var(--accent)">GUIDE</div>
+          <div class="font-medium mt-0.5" style="color:var(--ink)">W-4 Withholding &amp; Bracket Tuning →</div>
+        </a>
+      </div>
+    </div>
+
+    <!-- Brackets FAQ -->
+    <div class="mercury-panel px-6 divide-y" style="border-color:var(--border)">
+      {bracketFaqs.map((f, idx) => (
+        <details class="mercury-accordion py-4" open={idx === 0}>
+          <summary class="flex items-center justify-between gap-4 text-sm font-medium" style="color:var(--ink)">
+            <span>{f.q}</span>
+            <span class="font-mono text-xs" style="color:var(--accent)">+</span>
+          </summary>
+          <p class="mt-2.5 text-sm leading-relaxed" style="color:var(--muted)">{f.a}</p>
+        </details>
+      ))}
+    </div>
+
+    <AffiliateShowcase
+      heading="Compare 2027 Federal E-File Providers"
+      sourceTag="brackets_page"
+      items={SITE.defaultAffiliates.slice(0, 3)}
+    />
+  </section>
+</BaseLayout>
+
+<script is:inline>
+  (function () {
+    var btn = document.getElementById('btn-copy-brackets');
+    var toast = document.getElementById('brackets-copy-toast');
+    if (!btn) return;
+    function fallbackCopy(text) {
+      try {
+        var ta = document.createElement('textarea');
+        ta.value = text;
+        ta.setAttribute('readonly', '');
+        ta.style.position = 'fixed';
+        ta.style.opacity = '0';
+        document.body.appendChild(ta);
+        ta.select();
+        var ok = document.execCommand('copy');
+        document.body.removeChild(ta);
+        return ok;
+      } catch (e) {
+        return false;
+      }
+    }
+    function notify(msg) {
+      if (!toast) return;
+      toast.textContent = msg;
+      toast.classList.remove('hidden');
+      setTimeout(function () { toast.classList.add('hidden'); }, 2500);
+    }
+    btn.addEventListener('click', function () {
+      var text = btn.getAttribute('data-copy-text') || '';
+      if (!text) return;
+      if (navigator.clipboard && typeof navigator.clipboard.writeText === 'function') {
+        navigator.clipboard.writeText(text).then(
+          function () { notify('Copied 2027 IRS bracket summary.'); },
+          function () { notify(fallbackCopy(text) ? 'Copied 2027 IRS bracket summary.' : 'Copy unavailable.'); }
+        );
+      } else {
+        notify(fallbackCopy(text) ? 'Copied 2027 IRS bracket summary.' : 'Copy unavailable.');
+      }
+    });
+  })();
+</script>

@@ -1,0 +1,971 @@
+---
+import {
+  LEDGER_PRESETS,
+  calculateUsTaxRefund2027,
+  formatUsd,
+  type TaxInput2027,
+} from '../lib/us-tax-2027';
+
+interface Props {
+  initialInput?: Partial<TaxInput2027>;
+  initialPresetId?: string;
+}
+
+const { initialInput, initialPresetId = 'single-65k' } = Astro.props;
+const defaultPreset = LEDGER_PRESETS.find((p) => p.id === initialPresetId) || LEDGER_PRESETS[0];
+const startInput: TaxInput2027 = { ...defaultPreset.input, ...(initialInput || {}) };
+const initialResult = calculateUsTaxRefund2027(startInput);
+---
+
+<section
+  id="calculator"
+  data-track-sec="tax_refund_ledger"
+  class="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 py-6 sm:py-8"
+>
+  <div class="mercury-panel overflow-hidden">
+    <!-- Top Ledger Chrome Bar -->
+    <div
+      class="flex flex-wrap items-center justify-between gap-3 border-b px-4 sm:px-6 py-3"
+      style="background:var(--surface-tint);border-color:var(--border)"
+    >
+      <div class="flex items-center gap-2.5">
+        <span class="inline-block h-2 w-2 rounded-full" style="background:var(--accent)"></span>
+        <span class="mercury-eyebrow">2027 Federal Tax Refund Ledger</span>
+        <span
+          class="hidden sm:inline-flex items-center rounded-full px-2 py-0.5 font-mono text-[10px]"
+          style="background:var(--lavender);color:var(--ink-plum)"
+        >
+          IRS 2026 Tax Year · Filed Spring 2027
+        </span>
+      </div>
+      <div class="flex flex-wrap items-center gap-2 text-xs">
+        <button
+          type="button"
+          id="btn-copy-link"
+          class="mercury-btn-tint spring-press px-3 py-1.5 text-xs cursor-pointer"
+        >
+          Copy Link
+        </button>
+        <button
+          type="button"
+          id="btn-copy-embed"
+          class="mercury-btn-tint spring-press px-3 py-1.5 text-xs cursor-pointer"
+          title="Copy iframe embed code for your site or blog"
+        >
+          &lt;&gt; Embed
+        </button>
+        <button
+          type="button"
+          id="btn-download-card"
+          class="mercury-btn-primary spring-press px-3.5 py-1.5 text-xs cursor-pointer"
+        >
+          Download 1200×630 Snapshot
+        </button>
+      </div>
+    </div>
+
+    <!-- 3-Column Mercury Banking App Shell -->
+    <div class="grid grid-cols-1 lg:grid-cols-12">
+      <!-- LEFT RAIL: Scenario Presets (Mercury Account Sidebar) -->
+      <aside
+        aria-label="Tax scenario presets"
+        class="lg:col-span-3 border-b lg:border-b-0 lg:border-r p-4 sm:p-5 space-y-4"
+        style="background:var(--canvas);border-color:var(--border)"
+      >
+        <div class="flex items-center justify-between">
+          <span class="mercury-eyebrow">Scenario Presets</span>
+          <span class="font-mono text-[10px]" style="color:var(--slate)">1-Click Load</span>
+        </div>
+
+        <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-1 gap-1.5" id="preset-rail">
+          {LEDGER_PRESETS.map((preset) => {
+            const isInitial = preset.id === defaultPreset.id;
+            return (
+              <button
+                type="button"
+                class="mercury-rail-row cursor-pointer"
+                data-preset-id={preset.id}
+                data-active={isInitial ? 'true' : 'false'}
+              >
+                <div class="min-w-0 pr-2">
+                  <div class="text-[13px] font-medium truncate" style="color:var(--ink)">
+                    {preset.label}
+                  </div>
+                  <div class="text-[11px] truncate" style="color:var(--slate)">
+                    {preset.sublabel}
+                  </div>
+                </div>
+                <span
+                  class="shrink-0 rounded-full px-2 py-0.5 font-mono text-[10px]"
+                  style="background:rgba(82,102,235,0.10);color:var(--accent)"
+                >
+                  {preset.badge}
+                </span>
+              </button>
+            );
+          })}
+        </div>
+
+        <div class="hidden lg:block pt-4 border-t space-y-2" style="border-color:var(--border)">
+          <div class="mercury-eyebrow">2027 IRS Quick Reference</div>
+          <div class="space-y-1.5 text-xs" style="color:var(--muted)">
+            <div class="flex justify-between">
+              <span>Single Std. Deduction</span>
+              <span class="font-mono tabular-nums font-medium" style="color:var(--ink)">$16,100</span>
+            </div>
+            <div class="flex justify-between">
+              <span>Married Joint Std.</span>
+              <span class="font-mono tabular-nums font-medium" style="color:var(--ink)">$32,200</span>
+            </div>
+            <div class="flex justify-between">
+              <span>Head of Household</span>
+              <span class="font-mono tabular-nums font-medium" style="color:var(--ink)">$24,150</span>
+            </div>
+            <div class="flex justify-between">
+              <span>Child Tax Credit</span>
+              <span class="font-mono tabular-nums font-medium" style="color:var(--ink)">$2,200</span>
+            </div>
+            <div class="flex justify-between">
+              <span>Overtime Deduction</span>
+              <span class="font-mono tabular-nums font-medium" style="color:var(--ink)">$12.5k/$25k</span>
+            </div>
+          </div>
+          <div class="pt-2 flex flex-col gap-1.5 text-xs">
+            <a href="/schedule/" class="font-medium hover:underline" style="color:var(--accent)">
+              2027 Direct Deposit Calendar →
+            </a>
+            <a href="/brackets/" class="font-medium hover:underline" style="color:var(--accent)">
+              Full 2027 IRS Tax Brackets →
+            </a>
+          </div>
+        </div>
+      </aside>
+
+      <!-- CENTER COLUMN: Ledger Inputs -->
+      <div class="lg:col-span-5 border-b lg:border-b-0 lg:border-r p-4 sm:p-6 space-y-5" style="border-color:var(--border)">
+        <!-- Filing Status -->
+        <div class="space-y-2">
+          <label class="mercury-eyebrow block" for="input-filing-status">Filing Status</label>
+          <div class="grid grid-cols-2 gap-2" role="radiogroup" aria-label="Filing Status" id="filing-status-group">
+            {[
+              { value: 'single', label: 'Single', sub: '$16,100 std' },
+              { value: 'married_joint', label: 'Married Joint', sub: '$32,200 std' },
+              { value: 'head_of_household', label: 'Head of Household', sub: '$24,150 std' },
+              { value: 'married_separate', label: 'Married Separate', sub: '$16,100 std' },
+            ].map((opt) => (
+              <button
+                type="button"
+                data-filing-btn={opt.value}
+                aria-pressed={startInput.filingStatus === opt.value ? 'true' : 'false'}
+                class="flex items-center justify-between rounded-lg border px-3 py-2 text-left text-xs transition cursor-pointer"
+                style={
+                  startInput.filingStatus === opt.value
+                    ? 'background:var(--lavender);border-color:var(--accent);color:var(--ink);font-weight:500;'
+                    : 'background:var(--surface);border-color:var(--border);color:var(--muted);'
+                }
+              >
+                <span>{opt.label}</span>
+                <span class="font-mono text-[10px] opacity-80">{opt.sub}</span>
+              </button>
+            ))}
+          </div>
+          <input type="hidden" id="input-filing-status" name="filingStatus" value={startInput.filingStatus} />
+        </div>
+
+        <!-- Gross Income & Federal Withholding -->
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          <div class="space-y-1.5">
+            <label for="input-gross-income" class="flex items-center justify-between text-xs font-medium" style="color:var(--ink)">
+              <span>W-2 Gross Income</span>
+              <span class="font-mono text-[10px]" style="color:var(--slate)">Box 1</span>
+            </label>
+            <div class="relative">
+              <span class="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 font-mono text-xs" style="color:var(--slate)">$</span>
+              <input
+                id="input-gross-income"
+                name="grossIncome"
+                type="number"
+                min="0"
+                max="2000000"
+                step="500"
+                value={startInput.grossIncome}
+                class="mercury-input tabular-nums pl-7 pr-3 py-2.5"
+              />
+            </div>
+          </div>
+
+          <div class="space-y-1.5">
+            <label for="input-withheld" class="flex items-center justify-between text-xs font-medium" style="color:var(--ink)">
+              <span>Federal Tax Withheld</span>
+              <span class="font-mono text-[10px]" style="color:var(--slate)">Box 2</span>
+            </label>
+            <div class="relative">
+              <span class="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 font-mono text-xs" style="color:var(--slate)">$</span>
+              <input
+                id="input-withheld"
+                name="federalWithheld"
+                type="number"
+                min="0"
+                max="1000000"
+                step="100"
+                value={startInput.federalWithheld}
+                class="mercury-input tabular-nums pl-7 pr-3 py-2.5"
+              />
+            </div>
+          </div>
+        </div>
+
+        <!-- Dependents Row -->
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          <div class="rounded-lg border p-3 space-y-2" style="background:var(--canvas);border-color:var(--border)">
+            <div class="flex items-center justify-between">
+              <label for="input-children" class="text-xs font-medium" style="color:var(--ink)">
+                Children Under 17
+              </label>
+              <span class="font-mono text-[10px]" style="color:var(--accent)">$2,200 CTC</span>
+            </div>
+            <div class="flex items-center justify-between gap-2">
+              <button
+                type="button"
+                data-step-target="input-children"
+                data-step-delta="-1"
+                aria-label="Decrease qualifying children"
+                class="h-8 w-8 rounded-full border text-sm font-medium cursor-pointer"
+                style="background:var(--surface);border-color:var(--border);color:var(--ink)"
+              >
+                −
+              </button>
+              <input
+                id="input-children"
+                name="qualifyingChildren"
+                type="number"
+                min="0"
+                max="10"
+                value={startInput.qualifyingChildren}
+                class="w-16 text-center font-mono text-sm font-medium bg-transparent tabular-nums"
+                style="color:var(--ink)"
+              />
+              <button
+                type="button"
+                data-step-target="input-children"
+                data-step-delta="1"
+                aria-label="Increase qualifying children"
+                class="h-8 w-8 rounded-full border text-sm font-medium cursor-pointer"
+                style="background:var(--surface);border-color:var(--border);color:var(--ink)"
+              >
+                +
+              </button>
+            </div>
+          </div>
+
+          <div class="rounded-lg border p-3 space-y-2" style="background:var(--canvas);border-color:var(--border)">
+            <div class="flex items-center justify-between">
+              <label for="input-other-deps" class="text-xs font-medium" style="color:var(--ink)">
+                Other Dependents
+              </label>
+              <span class="font-mono text-[10px]" style="color:var(--slate)">$500 ODC</span>
+            </div>
+            <div class="flex items-center justify-between gap-2">
+              <button
+                type="button"
+                data-step-target="input-other-deps"
+                data-step-delta="-1"
+                aria-label="Decrease other dependents"
+                class="h-8 w-8 rounded-full border text-sm font-medium cursor-pointer"
+                style="background:var(--surface);border-color:var(--border);color:var(--ink)"
+              >
+                −
+              </button>
+              <input
+                id="input-other-deps"
+                name="otherDependents"
+                type="number"
+                min="0"
+                max="10"
+                value={startInput.otherDependents}
+                class="w-16 text-center font-mono text-sm font-medium bg-transparent tabular-nums"
+                style="color:var(--ink)"
+              />
+              <button
+                type="button"
+                data-step-target="input-other-deps"
+                data-step-delta="1"
+                aria-label="Increase other dependents"
+                class="h-8 w-8 rounded-full border text-sm font-medium cursor-pointer"
+                style="background:var(--surface);border-color:var(--border);color:var(--ink)"
+              >
+                +
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Qualified Overtime / Tips + Pre-Tax 401(k)/HSA -->
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          <div class="space-y-1.5">
+            <label for="input-overtime" class="flex items-center justify-between text-xs font-medium" style="color:var(--ink)">
+              <span>Qualified Overtime / Tips</span>
+              <span id="ot-cap-hint" class="font-mono text-[10px]" style="color:var(--accent)">Max $12,500</span>
+            </label>
+            <div class="relative">
+              <span class="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 font-mono text-xs" style="color:var(--slate)">$</span>
+              <input
+                id="input-overtime"
+                name="overtimeTipsDeduction"
+                type="number"
+                min="0"
+                max="25000"
+                step="250"
+                value={startInput.overtimeTipsDeduction}
+                class="mercury-input tabular-nums pl-7 pr-3 py-2.5"
+              />
+            </div>
+          </div>
+
+          <div class="space-y-1.5">
+            <label for="input-pretax" class="flex items-center justify-between text-xs font-medium" style="color:var(--ink)">
+              <span>Pre-Tax 401(k) / HSA</span>
+              <span class="font-mono text-[10px]" style="color:var(--slate)">Reduces AGI</span>
+            </label>
+            <div class="relative">
+              <span class="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 font-mono text-xs" style="color:var(--slate)">$</span>
+              <input
+                id="input-pretax"
+                name="preTaxContributions"
+                type="number"
+                min="0"
+                max="40000"
+                step="250"
+                value={startInput.preTaxContributions}
+                class="mercury-input tabular-nums pl-7 pr-3 py-2.5"
+              />
+            </div>
+          </div>
+        </div>
+
+        <!-- Deduction Mode & 1099 Self-Employed Toggle -->
+        <div class="space-y-3 pt-2 border-t" style="border-color:var(--border)">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <span class="text-xs font-medium" style="color:var(--ink)">Deduction Type</span>
+            <div class="inline-flex rounded-full p-0.5 border" style="background:var(--canvas);border-color:var(--border)">
+              <button
+                type="button"
+                data-ded-mode="standard"
+                class="rounded-full px-3 py-1 text-xs font-medium transition cursor-pointer"
+                style="background:var(--accent);color:#FFFFFF"
+              >
+                Standard
+              </button>
+              <button
+                type="button"
+                data-ded-mode="itemized"
+                class="rounded-full px-3 py-1 text-xs font-medium transition cursor-pointer"
+                style="color:var(--muted)"
+              >
+                Itemized
+              </button>
+            </div>
+            <input type="hidden" id="input-ded-mode" name="deductionMode" value={startInput.deductionMode} />
+          </div>
+
+          <div id="itemized-wrap" class="hidden space-y-1.5">
+            <label for="input-itemized" class="text-xs font-medium block" style="color:var(--ink)">
+              Itemized Deductions Total (Schedule A)
+            </label>
+            <div class="relative">
+              <span class="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 font-mono text-xs" style="color:var(--slate)">$</span>
+              <input
+                id="input-itemized"
+                name="itemizedAmount"
+                type="number"
+                min="0"
+                max="500000"
+                step="500"
+                value={startInput.itemizedAmount || 22000}
+                class="mercury-input tabular-nums pl-7 pr-3 py-2"
+              />
+            </div>
+          </div>
+
+          <label class="flex items-center justify-between rounded-lg border px-3 py-2 cursor-pointer" style="background:var(--canvas);border-color:var(--border)">
+            <span class="text-xs" style="color:var(--ink)">
+              <strong>1099 Self-Employed</strong> <span style="color:var(--slate)">(Add 15.3% Schedule SE)</span>
+            </span>
+            <input
+              id="input-self-employed"
+              name="isSelfEmployed"
+              type="checkbox"
+              checked={Boolean(startInput.isSelfEmployed)}
+              class="h-4 w-4 accent-[#5266EB]"
+            />
+          </label>
+        </div>
+      </div>
+
+      <!-- RIGHT COLUMN: Live Banking-Ledger Refund Balance + Interactive Waterfall -->
+      <div class="lg:col-span-4 p-4 sm:p-6 flex flex-col justify-between space-y-5" style="background:var(--surface-tint)">
+        <div class="space-y-4">
+          <!-- Hero Balance Card -->
+          <div class="rounded-xl border p-4 sm:p-5 space-y-3" style="background:var(--surface);border-color:var(--border)">
+            <div class="flex items-center justify-between gap-2">
+              <span id="out-balance-eyebrow" class="mercury-eyebrow">
+                {initialResult.isRefund ? 'Estimated 2027 Federal Refund' : 'Estimated 2027 Tax Owed'}
+              </span>
+              <span
+                id="out-status-pill"
+                class="rounded-full px-2.5 py-0.5 font-mono text-[10px] font-medium"
+                style={
+                  initialResult.isRefund
+                    ? 'background:var(--positive-soft);color:var(--positive);'
+                    : 'background:var(--negative-soft);color:var(--negative);'
+                }
+              >
+                {initialResult.isRefund ? 'REFUND' : 'BALANCE DUE'}
+              </span>
+            </div>
+
+            <div
+              id="out-balance-amount"
+              class="text-4xl sm:text-[44px] font-medium tracking-tight tabular-nums leading-none"
+              style={`color:${initialResult.isRefund ? 'var(--ink)' : 'var(--negative)'}`}
+            >
+              {initialResult.isRefund ? '+' : '−'}{formatUsd(initialResult.refundOrOwed)}
+            </div>
+
+            <div class="grid grid-cols-2 gap-2 pt-2 border-t" style="border-color:var(--border)">
+              <div>
+                <div class="text-[11px]" style="color:var(--slate)">Effective Tax Rate</div>
+                <div id="out-effective-rate" class="font-mono text-sm font-medium tabular-nums" style="color:var(--ink)">
+                  {initialResult.effectiveTaxRate}%
+                </div>
+              </div>
+              <div>
+                <div class="text-[11px]" style="color:var(--slate)">Marginal Bracket</div>
+                <div id="out-marginal-rate" class="font-mono text-sm font-medium tabular-nums" style="color:var(--accent)">
+                  {initialResult.marginalTaxRate}%
+                </div>
+              </div>
+            </div>
+
+            <!-- IRS Deposit Window / PATH Act Indicator -->
+            <div
+              id="out-deposit-banner"
+              class="rounded-lg px-3 py-2 text-xs flex items-center justify-between gap-2"
+              style="background:var(--lavender);color:var(--ink-plum)"
+            >
+              <span id="out-deposit-text" class="font-medium">
+                {initialResult.estimatedDepositWindow}
+              </span>
+              <a href="/schedule/" class="font-mono text-[10px] underline shrink-0" style="color:var(--accent)">
+                Calendar
+              </a>
+            </div>
+          </div>
+
+          <!-- Interactive Banking-Ledger Deduction Waterfall -->
+          <div class="space-y-2">
+            <div class="flex items-center justify-between">
+              <span class="mercury-eyebrow">Deduction & Credit Waterfall</span>
+              <span class="font-mono text-[10px]" style="color:var(--slate)">Form 1040 Flow</span>
+            </div>
+            <div
+              id="out-waterfall"
+              class="rounded-xl border divide-y overflow-hidden"
+              style="background:var(--surface);border-color:var(--border)"
+            >
+              {initialResult.waterfall.map((step) => (
+                <div class="px-3.5 py-2.5 flex items-center justify-between gap-3 text-xs" style="border-color:var(--border)">
+                  <div class="min-w-0">
+                    <div class="font-medium truncate" style="color:var(--ink)">{step.label}</div>
+                    <div class="text-[11px] truncate" style="color:var(--slate)">{step.note}</div>
+                  </div>
+                  <div
+                    class="font-mono tabular-nums font-medium shrink-0"
+                    style={
+                      step.highlight === 'primary'
+                        ? 'color:var(--accent);font-weight:600;'
+                        : step.highlight === 'positive'
+                          ? 'color:var(--positive);'
+                          : step.highlight === 'negative'
+                            ? 'color:var(--negative);'
+                            : 'color:var(--ink);'
+                    }
+                  >
+                    {step.sign === '=' ? '' : step.sign}{formatUsd(step.amount)}
+                  </div>
+                </div>
+              ))}
+            </div>
+          </div>
+
+          <!-- Collapsible 7-Bracket Breakdown -->
+          <details class="mercury-accordion pb-2">
+            <summary class="flex items-center justify-between py-2 text-xs font-medium" style="color:var(--ink-plum)">
+              <span>View IRS 7-Bracket Tax Breakdown</span>
+              <span class="font-mono text-[11px]" style="color:var(--accent)">Expand ▾</span>
+            </summary>
+            <div id="out-brackets" class="pt-2 space-y-1.5 text-xs font-mono tabular-nums">
+              {initialResult.bracketBreakdown
+                .filter((b) => b.taxableInBracket > 0)
+                .map((b) => (
+                  <div class="flex items-center justify-between">
+                    <span style="color:var(--slate)">
+                      {b.rate}% on {formatUsd(b.taxableInBracket)}
+                    </span>
+                    <span style="color:var(--ink)">{formatUsd(b.taxInBracket)}</span>
+                  </div>
+                ))}
+            </div>
+          </details>
+        </div>
+
+        <!-- Bottom Action Strip -->
+        <div class="flex flex-wrap items-center gap-2 pt-2">
+          <button
+            type="button"
+            id="btn-copy-summary"
+            class="mercury-btn-tint spring-press flex-1 px-3 py-2 text-xs cursor-pointer text-center"
+          >
+            Copy Breakdown
+          </button>
+          <a
+            href="/api/go?p=freetaxusa&attr=ledger_cta"
+            target="_blank"
+            rel="sponsored nofollow noopener"
+            class="mercury-btn-primary spring-press flex-1 px-3 py-2 text-xs text-center whitespace-nowrap"
+          >
+            File $0 Federal →
+          </a>
+        </div>
+        <div id="ledger-toast" class="hidden text-center font-mono text-[11px]" style="color:var(--accent)"></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<script>
+  import {
+    calculateUsTaxRefund2027,
+    LEDGER_PRESETS,
+    formatUsd,
+    type FilingStatus,
+    type TaxInput2027,
+    type TaxResult2027,
+  } from '../lib/us-tax-2027';
+
+  (function initTaxLedger() {
+    const filingInput = document.getElementById('input-filing-status') as HTMLInputElement | null;
+    const grossInput = document.getElementById('input-gross-income') as HTMLInputElement | null;
+    const withheldInput = document.getElementById('input-withheld') as HTMLInputElement | null;
+    const kidsInput = document.getElementById('input-children') as HTMLInputElement | null;
+    const otherInput = document.getElementById('input-other-deps') as HTMLInputElement | null;
+    const otInput = document.getElementById('input-overtime') as HTMLInputElement | null;
+    const pretaxInput = document.getElementById('input-pretax') as HTMLInputElement | null;
+    const dedModeInput = document.getElementById('input-ded-mode') as HTMLInputElement | null;
+    const itemizedInput = document.getElementById('input-itemized') as HTMLInputElement | null;
+    const itemizedWrap = document.getElementById('itemized-wrap');
+    const seInput = document.getElementById('input-self-employed') as HTMLInputElement | null;
+
+    if (!filingInput || !grossInput || !withheldInput) return;
+
+    let trackedPreview = false;
+    let lastResult: TaxResult2027 = calculateUsTaxRefund2027(readInputs());
+
+    function safeCopy(text: string): Promise<boolean> {
+      try {
+        if (navigator.clipboard && typeof navigator.clipboard.writeText === 'function') {
+          return navigator.clipboard.writeText(text).then(() => true).catch(() => fallbackCopy(text));
+        }
+      } catch {}
+      return Promise.resolve(fallbackCopy(text));
+    }
+
+    function fallbackCopy(text: string): boolean {
+      try {
+        const ta = document.createElement('textarea');
+        ta.value = text;
+        ta.setAttribute('readonly', '');
+        ta.style.position = 'fixed';
+        ta.style.opacity = '0';
+        document.body.appendChild(ta);
+        ta.select();
+        const ok = document.execCommand('copy');
+        document.body.removeChild(ta);
+        return ok;
+      } catch {
+        return false;
+      }
+    }
+
+    function showToast(msg: string) {
+      const el = document.getElementById('ledger-toast');
+      if (!el) return;
+      el.textContent = msg;
+      el.classList.remove('hidden');
+      window.setTimeout(() => el.classList.add('hidden'), 2600);
+    }
+
+    function readInputs(): TaxInput2027 {
+      return {
+        filingStatus: (filingInput!.value as FilingStatus) || 'single',
+        grossIncome: Number(grossInput!.value || 0),
+        federalWithheld: Number(withheldInput!.value || 0),
+        qualifyingChildren: Number(kidsInput?.value || 0),
+        otherDependents: Number(otherInput?.value || 0),
+        overtimeTipsDeduction: Number(otInput?.value || 0),
+        preTaxContributions: Number(pretaxInput?.value || 0),
+        deductionMode: dedModeInput?.value === 'itemized' ? 'itemized' : 'standard',
+        itemizedAmount: Number(itemizedInput?.value || 0),
+        isSelfEmployed: Boolean(seInput?.checked),
+      };
+    }
+
+    function applyInputs(inp: Partial<TaxInput2027>) {
+      if (inp.filingStatus && filingInput) filingInput.value = inp.filingStatus;
+      if (typeof inp.grossIncome === 'number' && grossInput) grossInput.value = String(inp.grossIncome);
+      if (typeof inp.federalWithheld === 'number' && withheldInput) withheldInput.value = String(inp.federalWithheld);
+      if (typeof inp.qualifyingChildren === 'number' && kidsInput) kidsInput.value = String(inp.qualifyingChildren);
+      if (typeof inp.otherDependents === 'number' && otherInput) otherInput.value = String(inp.otherDependents);
+      if (typeof inp.overtimeTipsDeduction === 'number' && otInput) otInput.value = String(inp.overtimeTipsDeduction);
+      if (typeof inp.preTaxContributions === 'number' && pretaxInput) pretaxInput.value = String(inp.preTaxContributions);
+      if (inp.deductionMode && dedModeInput) dedModeInput.value = inp.deductionMode;
+      if (typeof inp.itemizedAmount === 'number' && itemizedInput) itemizedInput.value = String(inp.itemizedAmount);
+      if (typeof inp.isSelfEmployed === 'boolean' && seInput) seInput.checked = inp.isSelfEmployed;
+      syncToggleChrome();
+      render();
+    }
+
+    function syncToggleChrome() {
+      const currentFiling = filingInput!.value;
+      document.querySelectorAll<HTMLButtonElement>('[data-filing-btn]').forEach((btn) => {
+        const active = btn.dataset.filingBtn === currentFiling;
+        btn.setAttribute('aria-pressed', active ? 'true' : 'false');
+        btn.style.background = active ? 'var(--lavender)' : 'var(--surface)';
+        btn.style.borderColor = active ? 'var(--accent)' : 'var(--border)';
+        btn.style.color = active ? 'var(--ink)' : 'var(--muted)';
+        btn.style.fontWeight = active ? '500' : '400';
+      });
+
+      const currentDed = dedModeInput?.value || 'standard';
+      document.querySelectorAll<HTMLButtonElement>('[data-ded-mode]').forEach((btn) => {
+        const active = btn.dataset.dedMode === currentDed;
+        btn.style.background = active ? 'var(--accent)' : 'transparent';
+        btn.style.color = active ? '#FFFFFF' : 'var(--muted)';
+      });
+
+      if (itemizedWrap) {
+        itemizedWrap.classList.toggle('hidden', currentDed !== 'itemized');
+      }
+
+      const otHint = document.getElementById('ot-cap-hint');
+      if (otHint) {
+        otHint.textContent = currentFiling === 'married_joint' ? 'Max $25,000' : 'Max $12,500';
+      }
+    }
+
+    function render(isUserAction = false) {
+      const res = calculateUsTaxRefund2027(readInputs());
+      lastResult = res;
+
+      if (isUserAction && !trackedPreview) {
+        trackedPreview = true;
+        fetch('/api/track', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ type: 'preview', path: location.pathname }),
+        }).catch(() => {});
+      }
+
+      const eyebrow = document.getElementById('out-balance-eyebrow');
+      const pill = document.getElementById('out-status-pill');
+      const amount = document.getElementById('out-balance-amount');
+      const eff = document.getElementById('out-effective-rate');
+      const marg = document.getElementById('out-marginal-rate');
+      const depositText = document.getElementById('out-deposit-text');
+      const waterfallEl = document.getElementById('out-waterfall');
+      const bracketsEl = document.getElementById('out-brackets');
+
+      if (eyebrow) eyebrow.textContent = res.isRefund ? 'Estimated 2027 Federal Refund' : 'Estimated 2027 Tax Owed';
+      if (pill) {
+        pill.textContent = res.isRefund ? 'REFUND' : 'BALANCE DUE';
+        pill.style.background = res.isRefund ? 'var(--positive-soft)' : 'var(--negative-soft)';
+        pill.style.color = res.isRefund ? 'var(--positive)' : 'var(--negative)';
+      }
+      if (amount) {
+        amount.textContent = `${res.isRefund ? '+' : '−'}${formatUsd(res.refundOrOwed)}`;
+        amount.style.color = res.isRefund ? 'var(--ink)' : 'var(--negative)';
+      }
+      if (eff) eff.textContent = `${res.effectiveTaxRate}%`;
+      if (marg) marg.textContent = `${res.marginalTaxRate}%`;
+      if (depositText) depositText.textContent = res.estimatedDepositWindow;
+
+      if (waterfallEl) {
+        waterfallEl.innerHTML = res.waterfall
+          .map((step) => {
+            const color =
+              step.highlight === 'primary'
+                ? 'color:var(--accent);font-weight:600;'
+                : step.highlight === 'positive'
+                  ? 'color:var(--positive);'
+                  : step.highlight === 'negative'
+                    ? 'color:var(--negative);'
+                    : 'color:var(--ink);';
+            const prefix = step.sign === '=' ? '' : step.sign;
+            return `<div class="px-3.5 py-2.5 flex items-center justify-between gap-3 text-xs" style="border-color:var(--border)">
+              <div class="min-w-0">
+                <div class="font-medium truncate" style="color:var(--ink)">${step.label}</div>
+                <div class="text-[11px] truncate" style="color:var(--slate)">${step.note}</div>
+              </div>
+              <div class="font-mono tabular-nums font-medium shrink-0" style="${color}">${prefix}${formatUsd(step.amount)}</div>
+            </div>`;
+          })
+          .join('');
+      }
+
+      if (bracketsEl) {
+        const activeSlices = res.bracketBreakdown.filter((b) => b.taxableInBracket > 0);
+        bracketsEl.innerHTML = activeSlices.length
+          ? activeSlices
+              .map(
+                (b) =>
+                  `<div class="flex items-center justify-between"><span style="color:var(--slate)">${b.rate}% on ${formatUsd(b.taxableInBracket)}</span><span style="color:var(--ink)">${formatUsd(b.taxInBracket)}</span></div>`
+              )
+              .join('')
+          : `<div style="color:var(--slate)">$0 taxable income (0% federal income tax)</div>`;
+      }
+    }
+
+    // Wire preset rail
+    document.querySelectorAll<HTMLButtonElement>('[data-preset-id]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const preset = LEDGER_PRESETS.find((p) => p.id === btn.dataset.presetId);
+        if (!preset) return;
+        document.querySelectorAll<HTMLButtonElement>('[data-preset-id]').forEach((b) => {
+          b.dataset.active = b === btn ? 'true' : 'false';
+        });
+        applyInputs(preset.input);
+      });
+    });
+
+    // Wire filing status buttons
+    document.querySelectorAll<HTMLButtonElement>('[data-filing-btn]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        filingInput!.value = btn.dataset.filingBtn || 'single';
+        syncToggleChrome();
+        render(true);
+      });
+    });
+
+    // Wire deduction mode toggle
+    document.querySelectorAll<HTMLButtonElement>('[data-ded-mode]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        if (dedModeInput) dedModeInput.value = btn.dataset.dedMode || 'standard';
+        syncToggleChrome();
+        render(true);
+      });
+    });
+
+    // Wire stepper buttons
+    document.querySelectorAll<HTMLButtonElement>('[data-step-target]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const target = document.getElementById(btn.dataset.stepTarget || '') as HTMLInputElement | null;
+        if (!target) return;
+        const delta = Number(btn.dataset.stepDelta || 0);
+        const next = Math.max(0, Math.min(10, Number(target.value || 0) + delta));
+        target.value = String(next);
+        render(true);
+      });
+    });
+
+    // Wire numeric & checkbox inputs
+    [grossInput, withheldInput, kidsInput, otherInput, otInput, pretaxInput, itemizedInput, seInput].forEach((el) => {
+      if (!el) return;
+      el.addEventListener('input', () => render(true));
+      el.addEventListener('change', () => render(true));
+    });
+
+    // 1-Click 1200x630 PNG "2027 Tax Refund Snapshot" Share Card (HTML5 Canvas)
+    document.getElementById('btn-download-card')?.addEventListener('click', () => {
+      const r = lastResult;
+      const canvas = document.createElement('canvas');
+      canvas.width = 1200;
+      canvas.height = 630;
+      const ctx = canvas.getContext('2d');
+      if (!ctx) return;
+
+      // Mercury Night background (#171721)
+      ctx.fillStyle = '#171721';
+      ctx.fillRect(0, 0, 1200, 630);
+
+      // Subtle indigo top accent bar
+      ctx.fillStyle = '#5266EB';
+      ctx.fillRect(0, 0, 1200, 6);
+
+      // Raised banking card (#1E1E2A)
+      ctx.fillStyle = '#1E1E2A';
+      ctx.strokeStyle = 'rgba(255,255,255,0.10)';
+      ctx.lineWidth = 1.5;
+      ctx.beginPath();
+      ctx.roundRect(56, 56, 1088, 518, 20);
+      ctx.fill();
+      ctx.stroke();
+
+      // Header wordmark
+      ctx.fillStyle = '#9CB4E8';
+      ctx.font = '600 18px Inter, -apple-system, sans-serif';
+      ctx.fillText('TAXREFUND2027.COM  ·  2027 IRS FEDERAL TAX SNAPSHOT', 100, 118);
+
+      // Status Pill
+      ctx.fillStyle = r.isRefund ? 'rgba(15, 118, 110, 0.25)' : 'rgba(185, 28, 28, 0.25)';
+      ctx.beginPath();
+      ctx.roundRect(920, 92, 180, 38, 19);
+      ctx.fill();
+      ctx.fillStyle = r.isRefund ? '#5EEAD4' : '#FCA5A5';
+      ctx.font = '600 15px monospace';
+      ctx.textAlign = 'center';
+      ctx.fillText(r.isRefund ? 'ESTIMATED REFUND' : 'ESTIMATED OWED', 1010, 116);
+      ctx.textAlign = 'left';
+
+      // Main Stat Numeral
+      ctx.fillStyle = '#FFFFFF';
+      ctx.font = '500 84px Inter, -apple-system, sans-serif';
+      ctx.fillText(`${r.isRefund ? '+' : '−'}${formatUsd(r.refundOrOwed)}`, 100, 232);
+
+      // Subtitle
+      ctx.fillStyle = '#C3C3CC';
+      ctx.font = '400 22px Inter, -apple-system, sans-serif';
+      ctx.fillText(
+        `${r.filingStatusLabel}  ·  Gross ${formatUsd(r.grossIncome)}  ·  Withheld ${formatUsd(r.federalWithheld)}`,
+        100,
+        282
+      );
+
+      // Divider
+      ctx.strokeStyle = 'rgba(255,255,255,0.10)';
+      ctx.beginPath();
+      ctx.moveTo(100, 322);
+      ctx.lineTo(1100, 322);
+      ctx.stroke();
+
+      // 4 Ledger Metric Boxes
+      const metrics = [
+        { k: 'TAXABLE INCOME', v: formatUsd(r.taxableIncome) },
+        { k: 'EFFECTIVE / MARGINAL', v: `${r.effectiveTaxRate}% / ${r.marginalTaxRate}%` },
+        { k: 'TOTAL CREDITS', v: formatUsd(r.totalCredits) },
+        { k: 'IRS DEPOSIT WINDOW', v: r.isPathActHold ? 'Mar 2, 2027 (PATH)' : '14–21 Days (DD)' },
+      ];
+      metrics.forEach((m, idx) => {
+        const x = 100 + idx * 255;
+        ctx.fillStyle = '#9CA3AF';
+        ctx.font = '600 13px monospace';
+        ctx.fillText(m.k, x, 372);
+        ctx.fillStyle = idx === 3 ? '#9CB4E8' : '#EDEDF3';
+        ctx.font = '500 24px Inter, -apple-system, sans-serif';
+        ctx.fillText(m.v, x, 412);
+      });
+
+      // Footer strip
+      ctx.fillStyle = 'rgba(82, 102, 235, 0.16)';
+      ctx.beginPath();
+      ctx.roundRect(100, 466, 1000, 62, 12);
+      ctx.fill();
+      ctx.fillStyle = '#EDEDF3';
+      ctx.font = '400 18px Inter, -apple-system, sans-serif';
+      ctx.fillText(
+        `Deduction: ${formatUsd(r.deductionUsed)} (${r.deductionModeUsed})  ·  Overtime Ded.: ${formatUsd(r.overtimeTipsAllowed)}  ·  taxrefund2027.com`,
+        126,
+        503
+      );
+
+      const link = document.createElement('a');
+      link.download = `tax-refund-2027-snapshot-${r.filingStatus}.png`;
+      link.href = canvas.toDataURL('image/png');
+      link.click();
+      showToast('Downloaded 1200×630 PNG snapshot.');
+    });
+
+    // Copy Breakdown Summary
+    document.getElementById('btn-copy-summary')?.addEventListener('click', () => {
+      const r = lastResult;
+      const summary = [
+        `2027 US Federal Tax Refund Estimate (taxrefund2027.com)`,
+        `Filing Status: ${r.filingStatusLabel}`,
+        `Gross Income: ${formatUsd(r.grossIncome)} | Taxable Income: ${formatUsd(r.taxableIncome)}`,
+        `Deduction: ${formatUsd(r.deductionUsed)} | Overtime Deduction: ${formatUsd(r.overtimeTipsAllowed)}`,
+        `Total Credits (CTC/ACTC/EITC): ${formatUsd(r.totalCredits)}`,
+        `Federal Tax Withheld: ${formatUsd(r.federalWithheld)}`,
+        `${r.isRefund ? 'Estimated Refund' : 'Estimated Tax Owed'}: ${r.isRefund ? '+' : '-'}${formatUsd(r.refundOrOwed)} (${r.effectiveTaxRate}% effective / ${r.marginalTaxRate}% marginal)`,
+        `Deposit Window: ${r.estimatedDepositWindow}`,
+      ].join('\n');
+      safeCopy(summary).then((ok) => showToast(ok ? 'Copied ledger breakdown to clipboard.' : 'Copy unavailable.'));
+    });
+
+    // Copy Deep Link
+    document.getElementById('btn-copy-link')?.addEventListener('click', () => {
+      const inp = readInputs();
+      const params = new URLSearchParams({
+        filing: inp.filingStatus,
+        income: String(inp.grossIncome),
+        withheld: String(inp.federalWithheld),
+        kids: String(inp.qualifyingChildren),
+        other: String(inp.otherDependents),
+        ot: String(inp.overtimeTipsDeduction),
+        pretax: String(inp.preTaxContributions),
+      });
+      if (inp.isSelfEmployed) params.set('se', '1');
+      const shareUrl = `${location.origin}/?${params.toString()}#calculator`;
+      safeCopy(shareUrl).then((ok) => showToast(ok ? 'Copied shareable calculator link.' : 'Copy unavailable.'));
+    });
+
+    // Copy Iframe Embed Code (?embed=1)
+    document.getElementById('btn-copy-embed')?.addEventListener('click', () => {
+      const inp = readInputs();
+      const params = new URLSearchParams({
+        embed: '1',
+        status: inp.filingStatus,
+        income: String(inp.grossIncome),
+        withheld: String(inp.federalWithheld),
+      });
+      if (inp.qualifyingChildren > 0) params.set('kids', String(inp.qualifyingChildren));
+      if (inp.otherDependents > 0) params.set('other', String(inp.otherDependents));
+      if (inp.overtimeTipsDeduction > 0) params.set('ot', String(inp.overtimeTipsDeduction));
+      if (inp.preTaxContributions > 0) params.set('pretax', String(inp.preTaxContributions));
+      if (inp.isSelfEmployed) params.set('se', '1');
+      const embedUrl = `${location.origin}/?${params.toString()}#calculator`;
+      const embedCode = `<iframe src="${embedUrl}" width="100%" height="780" style="border:0;border-radius:12px;" loading="lazy" title="2027 US Federal Tax Refund Calculator"></iframe>`;
+      safeCopy(embedCode).then((ok) => showToast(ok ? 'Copied iframe embed code.' : 'Copy unavailable.'));
+    });
+
+    // Hydrate from URL query params on load
+    try {
+      const sp = new URLSearchParams(location.search);
+      const presetParam = sp.get('preset');
+      if (presetParam) {
+        const found = LEDGER_PRESETS.find((p) => p.id === presetParam);
+        if (found) {
+          document.querySelectorAll<HTMLButtonElement>('[data-preset-id]').forEach((b) => {
+            b.dataset.active = b.dataset.presetId === found.id ? 'true' : 'false';
+          });
+          applyInputs(found.input);
+          return;
+        }
+      }
+      if (sp.has('income') || sp.has('filing') || sp.has('status') || sp.has('kids') || sp.has('ot')) {
+        const patch: Partial<TaxInput2027> = {};
+        const statusParam = sp.get('filing') || sp.get('status');
+        if (statusParam) patch.filingStatus = statusParam as FilingStatus;
+        if (sp.get('income')) patch.grossIncome = Number(sp.get('income'));
+        if (sp.get('withheld')) patch.federalWithheld = Number(sp.get('withheld'));
+        if (sp.get('kids')) patch.qualifyingChildren = Number(sp.get('kids'));
+        if (sp.get('other')) patch.otherDependents = Number(sp.get('other'));
+        if (sp.get('ot')) patch.overtimeTipsDeduction = Number(sp.get('ot'));
+        if (sp.get('pretax')) patch.preTaxContributions = Number(sp.get('pretax'));
+        if (sp.get('se') === '1') patch.isSelfEmployed = true;
+        applyInputs(patch);
+        return;
+      }
+    } catch {}
+
+    syncToggleChrome();
+  })();
+</script>

@@ -1,0 +1,168 @@
+---
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import AffiliateShowcase from '../../components/AffiliateShowcase.astro';
+import { SITE } from '../../config/site';
+import { TAX_GUIDES, type TaxGuide } from '../../data/guides';
+
+export function getStaticPaths() {
+  return TAX_GUIDES.map((g) => ({
+    params: { slug: g.slug },
+    props: { guide: g },
+  }));
+}
+
+interface Props {
+  guide: TaxGuide;
+}
+
+const { guide } = Astro.props;
+const related = TAX_GUIDES.filter((g) => guide.relatedSlugs.includes(g.slug));
+
+const jsonLd = [
+  {
+    '@context': 'https://schema.org',
+    '@type': 'Article',
+    headline: guide.h1,
+    description: guide.description,
+    author: { '@type': 'Organization', name: SITE.name },
+    publisher: { '@type': 'Organization', name: SITE.name },
+    mainEntityOfPage: `${SITE.url}/guides/${guide.slug}/`,
+  },
+  {
+    '@context': 'https://schema.org',
+    '@type': 'BreadcrumbList',
+    itemListElement: [
+      { '@type': 'ListItem', position: 1, name: 'Home', item: `${SITE.url}/` },
+      { '@type': 'ListItem', position: 2, name: 'Guides', item: `${SITE.url}/guides/` },
+      { '@type': 'ListItem', position: 3, name: guide.badge, item: `${SITE.url}/guides/${guide.slug}/` },
+    ],
+  },
+  {
+    '@context': 'https://schema.org',
+    '@type': 'FAQPage',
+    mainEntity: guide.faqs.map((f) => ({
+      '@type': 'Question',
+      name: f.q,
+      acceptedAnswer: { '@type': 'Answer', text: f.a },
+    })),
+  },
+];
+---
+
+<BaseLayout
+  title={guide.title}
+  description={guide.description}
+  jsonLd={jsonLd}
+>
+  <article class="mx-auto max-w-4xl px-4 sm:px-6 lg:px-8 py-10 space-y-8">
+    <nav aria-label="Breadcrumb" class="flex items-center gap-2 text-xs" style="color:var(--slate)">
+      <a href="/" class="hover:underline">Home</a>
+      <span>/</span>
+      <a href="/guides/" class="hover:underline">Guides</a>
+      <span>/</span>
+      <span style="color:var(--ink)">{guide.badge}</span>
+    </nav>
+
+    <!-- Answer-First Header + Section-1 Tool Deep Link -->
+    <header class="mercury-panel p-6 sm:p-8 space-y-4">
+      <div class="flex flex-wrap items-center gap-3 text-xs font-mono">
+        <span class="rounded-full px-2.5 py-0.5" style="background:var(--lavender);color:var(--accent)">
+          {guide.badge}
+        </span>
+        <span style="color:var(--slate)">{guide.readTime}</span>
+        <span style="color:var(--slate)">· {guide.updated}</span>
+      </div>
+      <h1 class="text-2xl sm:text-4xl font-medium tracking-tight leading-tight" style="color:var(--ink)">
+        {guide.h1}
+      </h1>
+      <div class="mercury-lavender-card p-4 text-sm leading-relaxed" style="color:var(--ink-plum)">
+        <strong>Direct Answer:</strong> {guide.answerFirst}
+      </div>
+      <div class="pt-1">
+        <a href={guide.toolDeepLink} class="mercury-btn-primary spring-press inline-flex items-center px-5 py-2.5 text-xs">
+          {guide.toolCtaLabel}
+        </a>
+      </div>
+    </header>
+
+    <!-- Guide Body Sections -->
+    <div class="space-y-6">
+      {guide.sections.map((sec) => (
+        <section class="mercury-panel p-6 sm:p-7 space-y-4">
+          <h2 class="text-lg sm:text-xl font-medium" style="color:var(--ink)">{sec.heading}</h2>
+          {sec.body.map((p) => (
+            <p class="text-sm sm:text-base leading-relaxed" style="color:var(--muted)">{p}</p>
+          ))}
+          {sec.table && (
+            <div class="overflow-x-auto rounded-lg border" style="border-color:var(--border)">
+              <table class="w-full text-left text-xs sm:text-sm border-collapse">
+                <thead>
+                  <tr class="border-b" style="background:var(--canvas);border-color:var(--border)">
+                    {sec.table.headers.map((h) => (
+                      <th class="px-4 py-2.5 mercury-eyebrow">{h}</th>
+                    ))}
+                  </tr>
+                </thead>
+                <tbody class="divide-y" style="border-color:var(--border)">
+                  {sec.table.rows.map((row) => (
+                    <tr>
+                      {row.map((cell, cIdx) => (
+                        <td
+                          class={`px-4 py-2.5 ${cIdx === 0 ? 'font-medium' : 'font-mono text-xs'}`}
+                          style={cIdx === 0 ? 'color:var(--ink)' : 'color:var(--muted)'}
+                        >
+                          {cell}
+                        </td>
+                      ))}
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          )}
+        </section>
+      ))}
+    </div>
+
+    <!-- Who Should Skip / Caveats -->
+    <section class="mercury-panel p-6 space-y-3">
+      <h2 class="text-base font-medium" style="color:var(--ink)">When to Verify With a CPA or IRS Form Instructions</h2>
+      <ul class="list-disc pl-5 space-y-1.5 text-sm leading-relaxed" style="color:var(--muted)">
+        {guide.whoShouldSkip.map((item) => <li>{item}</li>)}
+      </ul>
+    </section>
+
+    <AffiliateShowcase
+      heading="Ready to File? Compare 2027 IRS E-File Providers"
+      sourceTag={`guide_${guide.slug}`}
+      items={SITE.defaultAffiliates.slice(0, 3)}
+    />
+
+    <!-- Guide FAQ -->
+    <section class="mercury-panel px-6 divide-y" style="border-color:var(--border)">
+      {guide.faqs.map((f, idx) => (
+        <details class="mercury-accordion py-4" open={idx === 0}>
+          <summary class="flex items-center justify-between gap-4 text-sm font-medium" style="color:var(--ink)">
+            <span>{f.q}</span>
+            <span class="font-mono text-xs" style="color:var(--accent)">+</span>
+          </summary>
+          <p class="mt-2.5 text-sm leading-relaxed" style="color:var(--muted)">{f.a}</p>
+        </details>
+      ))}
+    </section>
+
+    {related.length > 0 && (
+      <section class="space-y-3">
+        <span class="mercury-eyebrow">Related 2027 Guides</span>
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+          {related.map((r) => (
+            <a href={`/guides/${r.slug}/`} class="mercury-panel p-4 hover:border-[#5266EB] transition space-y-1">
+              <div class="font-mono text-[10px]" style="color:var(--accent)">{r.badge}</div>
+              <div class="text-sm font-medium" style="color:var(--ink)">{r.title}</div>
+            </a>
+          ))}
+        </div>
+      </section>
+    )}
+  </article>
+</BaseLayout>

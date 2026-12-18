@@ -1,0 +1,225 @@
+@import "tailwindcss";
+@source "../../node_modules/@mf/core/src/admin";
+@source "../../node_modules/@mf/core/src/legal";
+
+@layer base {
+  :root {
+    /* Mercury Banking Ledger Porcelain & Night Palette */
+    --bg: #FAFAFA;
+    --canvas: #FBFCFD;
+    --surface: #FFFFFF;
+    --surface-alt: #F6F7FB;
+    --surface-tint: #FBFBFF;
+    --lavender: #EDECFB;
+    --night: #171721;
+    --night-raised: #1E1E2A;
+    --ink: #111827;
+    --ink-plum: #28253B;
+    --muted: #554E7B;
+    --slate: #6B7280;
+    --on-dark: #EDEDF3;
+    --fog: #C3C3CC;
+    --accent: #5266EB;
+    --accent-hover: #4456D6;
+    --accent-soft: rgba(82, 102, 235, 0.10);
+    --accent-ink: #FFFFFF;
+    --border: #E4E6EB;
+    --border-strong: #D5D8E2;
+    --positive: #0F766E;
+    --positive-soft: #ECFDF5;
+    --negative: #B91C1C;
+    --negative-soft: #FEF2F2;
+    --radius: 12px;
+    --radius-pill: 40px;
+
+    --font-sans: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+    --font-display: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+    --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
+    --ease-spring: cubic-bezier(0.22, 1, 0.36, 1);
+
+    /* Backwards-compatible aliases */
+    --bg-ivory: var(--bg);
+    --bg-paper: var(--surface);
+    --ink-primary: var(--ink);
+    --ink-muted: var(--muted);
+    --accent-sage: var(--accent);
+    --accent-gold: var(--accent);
+    --border-warm: var(--border);
+  }
+
+  html {
+    background-color: var(--bg);
+    color: var(--ink);
+    scroll-behavior: smooth;
+    font-family: var(--font-sans);
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+  }
+
+  h1, h2, h3, .font-display {
+    font-family: var(--font-display);
+    font-weight: 500;
+    letter-spacing: -0.015em;
+  }
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+/* Mercury Ledger Surface Primitives */
+.mercury-panel {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+}
+
+.mercury-panel-soft {
+  background: var(--surface-tint);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+}
+
+.mercury-lavender-card {
+  background: var(--lavender);
+  border: 1px solid rgba(82, 102, 235, 0.14);
+  border-radius: 12px;
+}
+
+.ui-card, .paper-card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  transition: border-color 160ms ease, background-color 160ms ease;
+}
+
+.ui-card:hover, .paper-card:hover {
+  border-color: var(--border-strong);
+}
+
+/* Mercury Primary Indigo Action Pill */
+.ui-btn-primary, .mercury-btn-primary {
+  background: var(--accent);
+  color: var(--accent-ink);
+  border-radius: 9999px;
+  font-weight: 500;
+  transition: background-color 160ms ease, transform 180ms var(--ease-spring);
+}
+
+.ui-btn-primary:hover, .mercury-btn-primary:hover {
+  background: var(--accent-hover);
+}
+
+/* Mercury Translucent Secondary Pill (Light Canvas) */
+.mercury-btn-tint {
+  background: rgba(82, 102, 235, 0.10);
+  color: var(--ink-plum);
+  border-radius: 9999px;
+  font-weight: 500;
+  transition: background-color 160ms ease, transform 180ms var(--ease-spring);
+}
+
+.mercury-btn-tint:hover {
+  background: rgba(82, 102, 235, 0.16);
+}
+
+/* Mercury Translucent Secondary Pill (Night Surface) */
+.mercury-btn-glass-dark {
+  background: rgba(175, 178, 206, 0.18);
+  border: 1px solid rgba(175, 178, 206, 0.28);
+  color: var(--on-dark);
+  border-radius: 9999px;
+  font-weight: 500;
+  transition: background-color 160ms ease;
+}
+
+.mercury-btn-glass-dark:hover {
+  background: rgba(175, 178, 206, 0.26);
+}
+
+/* Mercury Left-Rail Preset Row */
+.mercury-rail-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  width: 100%;
+  text-align: left;
+  padding: 10px 12px;
+  border-radius: 8px;
+  border: 1px solid transparent;
+  background: transparent;
+  color: var(--ink);
+  transition: background-color 140ms ease, border-color 140ms ease;
+}
+
+.mercury-rail-row:hover {
+  background: var(--surface-alt);
+}
+
+.mercury-rail-row[data-active="true"] {
+  background: var(--lavender);
+  border-color: rgba(82, 102, 235, 0.28);
+}
+
+/* Mercury Ledger Input Field */
+.mercury-input {
+  width: 100%;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  color: var(--ink);
+  font-size: 14px;
+  font-weight: 500;
+  transition: border-color 140ms ease, box-shadow 140ms ease;
+}
+
+.mercury-input:focus {
+  outline: none;
+  border-color: var(--accent);
+  box-shadow: 0 0 0 3px rgba(82, 102, 235, 0.14);
+}
+
+/* Mercury Eyebrow Label */
+.mercury-eyebrow {
+  font-size: 11px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: var(--muted);
+}
+
+/* Mercury Accordion Row */
+.mercury-accordion {
+  border-bottom: 1px solid var(--border);
+}
+
+.mercury-accordion summary {
+  list-style: none;
+  cursor: pointer;
+}
+
+.mercury-accordion summary::-webkit-details-marker {
+  display: none;
+}
+
+.spring-press {
+  transition: transform 200ms var(--ease-spring), background-color 160ms ease;
+}
+
+.spring-press:active {
+  transform: scale(0.97);
+}
+
+@view-transition {
+  navigation: auto;
+}
+
+@media print {
+  header, footer, nav, .no-print, button, select {
+    display: none !important;
+  }
+  html, body {
+    background: #FFFFFF !important;
+    color: #111827 !important;
+  }
+}

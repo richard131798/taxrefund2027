@@ -1,0 +1,204 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+import AffiliateShowcase from '../components/AffiliateShowcase.astro';
+import { SITE } from '../config/site';
+import { IRS_REFUND_SCHEDULE_2027 } from '../lib/us-tax-2027';
+
+const scheduleFaqs = [
+  {
+    q: 'When will the IRS start sending 2027 tax refunds?',
+    a: 'If the IRS opens e-filing on January 25, 2027, the first wave of direct deposits for non-PATH Act returns is projected to land between February 12 and February 19, 2027.',
+  },
+  {
+    q: 'When are 2027 PATH Act (EITC & ACTC) refunds released?',
+    a: 'Because Presidents’ Day falls on February 15, 2027, the statutory PATH Act hold lifts February 16, 2027. Most early EITC and ACTC e-filers with direct deposit will receive funds starting Tuesday, March 2, 2027.',
+  },
+];
+
+const jsonLd = [
+  {
+    '@context': 'https://schema.org',
+    '@type': 'BreadcrumbList',
+    itemListElement: [
+      { '@type': 'ListItem', position: 1, name: 'Home', item: `${SITE.url}/` },
+      { '@type': 'ListItem', position: 2, name: '2027 Refund Schedule', item: `${SITE.url}/schedule/` },
+    ],
+  },
+  {
+    '@context': 'https://schema.org',
+    '@type': 'Article',
+    headline: '2027 IRS Tax Refund Direct Deposit Schedule',
+    description:
+      'Complete 2027 IRS tax refund direct deposit calendar: projected e-file acceptance dates, 14–21 day ACH payout windows, and PATH Act EITC/ACTC hold release dates.',
+    author: { '@type': 'Organization', name: SITE.name },
+    publisher: { '@type': 'Organization', name: SITE.name },
+    mainEntityOfPage: `${SITE.url}/schedule/`,
+  },
+  {
+    '@context': 'https://schema.org',
+    '@type': 'FAQPage',
+    mainEntity: scheduleFaqs.map((f) => ({
+      '@type': 'Question',
+      name: f.q,
+      acceptedAnswer: { '@type': 'Answer', text: f.a },
+    })),
+  },
+];
+
+const scheduleCopyText = [
+  '2027 IRS Tax Refund Direct Deposit Key Dates (taxrefund2027.com · Source: irs.gov)',
+  'Jan 25–31 Accepted -> Direct Deposit Feb 12–19, 2027 (PATH Act held until Mar 2)',
+  'Feb 1–7 Accepted -> Direct Deposit Feb 19–26, 2027 (PATH Act held until Mar 2)',
+  'Feb 15–21 Accepted -> Direct Deposit Mar 5–12, 2027 (Normal 14–21 day cycle)',
+  'Mar 1–7 Accepted -> Direct Deposit Mar 19–26, 2027',
+  'Apr 12–15 Accepted (Tax Day) -> Direct Deposit Apr 30–May 7, 2027',
+].join('\n');
+---
+
+<BaseLayout
+  title="2027 IRS Tax Refund Schedule & Direct Deposit Dates"
+  description="Complete 2027 IRS tax refund direct deposit calendar: projected e-file acceptance dates, 14–21 day ACH payout windows, and PATH Act EITC/ACTC hold release dates."
+  jsonLd={jsonLd}
+>
+  <section class="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8 py-10 space-y-8">
+    <!-- Answer-First Header -->
+    <div class="mercury-panel p-6 sm:p-8 space-y-4">
+      <div class="flex flex-wrap items-center justify-between gap-3">
+        <span class="mercury-eyebrow" style="color:var(--accent)">IRS Filing Season 2027 · irs.gov</span>
+        <div class="flex flex-wrap items-center gap-2">
+          <button
+            type="button"
+            id="btn-copy-schedule"
+            data-copy-text={scheduleCopyText}
+            class="mercury-btn-tint spring-press px-3.5 py-2 text-xs cursor-pointer"
+          >
+            Copy Key Deposit Dates
+          </button>
+          <a href="/#calculator" class="mercury-btn-primary spring-press px-4 py-2 text-xs">
+            Estimate My Refund Amount →
+          </a>
+        </div>
+      </div>
+      <h1 class="text-2xl sm:text-4xl font-medium tracking-tight" style="color:var(--ink)">
+        2027 IRS Tax Refund Direct Deposit Schedule
+      </h1>
+      <p class="text-sm sm:text-base leading-relaxed max-w-3xl" style="color:var(--muted)">
+        Most e-filed 2027 federal returns with direct deposit clear within <strong>14 to 21 calendar days</strong> of IRS acceptance. Returns claiming the <strong>Earned Income Tax Credit (EITC, up to $8,231)</strong> or refundable <strong>Additional Child Tax Credit (ACTC, $1,700/child)</strong> are legally held under the PATH Act until mid-February, with first direct deposits projected for <strong>March 2, 2027</strong>.
+      </p>
+
+      <!-- PATH Act Alert Strip -->
+      <div class="mercury-lavender-card p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs">
+        <div class="space-y-1">
+          <div class="font-medium" style="color:var(--ink-plum)">
+            PATH Act Mid-February Hold (Presidents’ Day: Feb 15, 2027)
+          </div>
+          <p style="color:var(--muted)">
+            Hold lifts Feb 16, 2027 · Where’s My Refund updates Feb 20–22 · First ACH wave lands Mar 2, 2027.
+          </p>
+        </div>
+        <a href="/guides/path-act-refund-dates-2027/" class="mercury-btn-tint px-3.5 py-1.5 shrink-0 text-center">
+          PATH Act Guide →
+        </a>
+      </div>
+      <div id="schedule-copy-toast" class="hidden text-right font-mono text-[11px]" style="color:var(--accent)"></div>
+    </div>
+
+    <!-- Main 2027 IRS Direct Deposit Table -->
+    <div class="mercury-panel overflow-hidden">
+      <div class="px-5 py-4 border-b flex items-center justify-between" style="background:var(--surface-tint);border-color:var(--border)">
+        <h2 class="text-base font-medium" style="color:var(--ink)">2027 Projected IRS Direct Deposit Calendar</h2>
+        <span class="font-mono text-[11px]" style="color:var(--slate)">E-File Acceptance → Payout</span>
+      </div>
+      <div class="overflow-x-auto">
+        <table class="w-full text-left text-xs sm:text-sm border-collapse">
+          <thead>
+            <tr class="border-b" style="background:var(--canvas);border-color:var(--border)">
+              <th class="px-4 py-3 mercury-eyebrow">IRS E-File Accepted</th>
+              <th class="px-4 py-3 mercury-eyebrow">Est. Direct Deposit</th>
+              <th class="px-4 py-3 mercury-eyebrow">Est. Paper Check</th>
+              <th class="px-4 py-3 mercury-eyebrow">PATH Act / Processing Note</th>
+            </tr>
+          </thead>
+          <tbody class="divide-y" style="border-color:var(--border)">
+            {IRS_REFUND_SCHEDULE_2027.map((row) => (
+              <tr style={row.isPathWindow ? 'background:rgba(237,236,251,0.35)' : ''}>
+                <td class="px-4 py-3 font-mono font-medium whitespace-nowrap" style="color:var(--ink)">
+                  {row.irsAcceptedWindow}
+                </td>
+                <td class="px-4 py-3 font-mono font-medium whitespace-nowrap" style="color:var(--accent)">
+                  {row.directDepositEst}
+                </td>
+                <td class="px-4 py-3 font-mono whitespace-nowrap" style="color:var(--muted)">
+                  {row.paperCheckEst}
+                </td>
+                <td class="px-4 py-3 text-xs" style="color:var(--muted)">
+                  {row.pathActNote}
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- Who Should Skip / Caveats -->
+    <div class="mercury-panel p-6 space-y-3">
+      <h2 class="text-base font-medium" style="color:var(--ink)">When Your 2027 Refund Will Not Follow This Chart</h2>
+      <ul class="list-disc pl-5 space-y-1.5 text-sm" style="color:var(--muted)">
+        <li>Paper-mailed Form 1040 returns take 6 to 8 weeks (42–56 days) minimum regardless of filing date.</li>
+        <li>Returns with Form 8379 (Injured Spouse Allocation) add 11 to 14 weeks of manual IRS review.</li>
+        <li>Missing Form 1095-A (Health Insurance Marketplace) or an SSN/name mismatch pauses automated processing until you respond to an IRS notice.</li>
+        <li>Verify your exact credit eligibility in our <a href="/scenarios/eitc-2027/" class="underline" style="color:var(--accent)">2027 EITC Scenario</a> or <a href="/brackets/" class="underline" style="color:var(--accent)">2027 Tax Brackets table</a> ($16,100 Single / $32,200 MFJ standard deduction).</li>
+      </ul>
+    </div>
+
+    <AffiliateShowcase
+      heading="E-File Early for Fastest 2027 Direct Deposit"
+      subheading="E-filing with direct deposit cuts weeks off IRS processing compared to paper returns."
+      sourceTag="schedule_page"
+      items={SITE.defaultAffiliates.slice(0, 3)}
+    />
+  </section>
+</BaseLayout>
+
+<script is:inline>
+  (function () {
+    var btn = document.getElementById('btn-copy-schedule');
+    var toast = document.getElementById('schedule-copy-toast');
+    if (!btn) return;
+    function fallbackCopy(text) {
+      try {
+        var ta = document.createElement('textarea');
+        ta.value = text;
+        ta.setAttribute('readonly', '');
+        ta.style.position = 'fixed';
+        ta.style.opacity = '0';
+        document.body.appendChild(ta);
+        ta.select();
+        var ok = document.execCommand('copy');
+        document.body.removeChild(ta);
+        return ok;
+      } catch (e) {
+        return false;
+      }
+    }
+    function notify(msg) {
+      if (!toast) return;
+      toast.textContent = msg;
+      toast.classList.remove('hidden');
+      setTimeout(function () { toast.classList.add('hidden'); }, 2500);
+    }
+    btn.addEventListener('click', function () {
+      var text = btn.getAttribute('data-copy-text') || '';
+      if (!text) return;
+      if (navigator.clipboard && typeof navigator.clipboard.writeText === 'function') {
+        navigator.clipboard.writeText(text).then(
+          function () { notify('Copied 2027 IRS deposit dates.'); },
+          function () { notify(fallbackCopy(text) ? 'Copied 2027 IRS deposit dates.' : 'Copy unavailable.'); }
+        );
+      } else {
+        notify(fallbackCopy(text) ? 'Copied 2027 IRS deposit dates.' : 'Copy unavailable.');
+      }
+    });
+  })();
+</script>

@@ -1,0 +1,120 @@
+---
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import { SITE } from '../../config/site';
+import { TAX_GUIDES } from '../../data/guides';
+
+const keyDates = [
+  { date: 'Jan 25, 2027', milestone: 'Projected IRS E-File Opening', impact: 'First 2026 Form 1040 returns accepted electronically.' },
+  { date: 'Feb 12–19, 2027', milestone: 'First Non-PATH Direct Deposits', impact: 'Early e-filers without EITC/ACTC receive 14–21 day ACH payouts.' },
+  { date: 'Feb 15–16, 2027', milestone: 'Presidents’ Day & PATH Act Lift', impact: 'Statutory EITC/ACTC hold lifts Feb 16; WMR updates Feb 20–22.' },
+  { date: 'Mar 2, 2027', milestone: 'First EITC / ACTC ACH Wave', impact: 'Projected first direct deposits for PATH Act households.' },
+  { date: 'Apr 15, 2027', milestone: '2027 Federal Tax Day Deadline', impact: 'Last day to file Form 1040 or pay 2026 tax owed without penalties.' },
+];
+
+const jsonLd = [
+  {
+    '@context': 'https://schema.org',
+    '@type': 'BreadcrumbList',
+    itemListElement: [
+      { '@type': 'ListItem', position: 1, name: 'Home', item: `${SITE.url}/` },
+      { '@type': 'ListItem', position: 2, name: 'Guides', item: `${SITE.url}/guides/` },
+    ],
+  },
+  {
+    '@context': 'https://schema.org',
+    '@type': 'ItemList',
+    name: '2027 Federal Tax Refund Guides & Playbooks',
+    itemListElement: TAX_GUIDES.map((g, idx) => ({
+      '@type': 'ListItem',
+      position: idx + 1,
+      name: g.h1,
+      url: `${SITE.url}/guides/${g.slug}/`,
+    })),
+  },
+];
+---
+
+<BaseLayout
+  title="2027 Tax Refund Guides — IRS Dates, CTC & Overtime"
+  description="Answer-first 2027 US federal tax guides covering IRS direct deposit dates, PATH Act holds, $2,200 Child Tax Credit, overtime deduction, and W-4 tuning."
+  jsonLd={jsonLd}
+>
+  <section class="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8 py-10 space-y-8">
+    <div class="mercury-panel p-6 sm:p-8 flex flex-col sm:flex-row sm:items-end justify-between gap-4">
+      <div class="space-y-2 max-w-2xl">
+        <span class="mercury-eyebrow" style="color:var(--accent)">2027 IRS Filing Guides · irs.gov</span>
+        <h1 class="text-2xl sm:text-4xl font-medium tracking-tight" style="color:var(--ink)">
+          2027 Federal Tax Refund Guides &amp; Playbooks
+        </h1>
+        <p class="text-sm sm:text-base" style="color:var(--muted)">
+          Concise, data-verified guides to IRS deposit timelines, PATH Act holds, dependent credits ($2,200 CTC / $1,700 ACTC), and the 2027 qualified overtime deduction ($12,500 Single / $25,000 MFJ).
+        </p>
+      </div>
+      <a href="/#calculator" class="mercury-btn-primary spring-press px-4 py-2 text-xs shrink-0 text-center">
+        Open Refund Calculator →
+      </a>
+    </div>
+
+    <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+      {TAX_GUIDES.map((g) => (
+        <a
+          href={`/guides/${g.slug}/`}
+          class="mercury-panel p-5 flex flex-col justify-between gap-4 hover:border-[#5266EB] transition group"
+        >
+          <div class="space-y-2">
+            <div class="flex items-center justify-between text-[11px] font-mono">
+              <span style="color:var(--accent)">{g.badge}</span>
+              <span style="color:var(--slate)">{g.readTime}</span>
+            </div>
+            <h2 class="text-base font-medium leading-snug group-hover:text-[#5266EB] transition" style="color:var(--ink)">
+              {g.h1}
+            </h2>
+            <p class="text-xs leading-relaxed line-clamp-3" style="color:var(--muted)">
+              {g.answerFirst}
+            </p>
+          </div>
+          <span class="text-xs font-medium" style="color:var(--accent)">Read full guide →</span>
+        </a>
+      ))}
+    </div>
+
+    <!-- 2027 IRS Filing Season Milestones Table -->
+    <div class="mercury-panel overflow-hidden">
+      <div class="px-5 py-4 border-b flex flex-wrap items-center justify-between gap-2" style="background:var(--surface-tint);border-color:var(--border)">
+        <h2 class="text-base font-medium" style="color:var(--ink)">2027 IRS Filing Season Key Dates &amp; Refund Milestones</h2>
+        <a href="/schedule/" class="font-mono text-[11px] underline" style="color:var(--accent)">Full 12-week calendar →</a>
+      </div>
+      <div class="overflow-x-auto">
+        <table class="w-full text-left text-xs sm:text-sm border-collapse">
+          <thead>
+            <tr class="border-b" style="background:var(--canvas);border-color:var(--border)">
+              <th class="px-4 py-3 mercury-eyebrow">Target Date</th>
+              <th class="px-4 py-3 mercury-eyebrow">IRS Milestone</th>
+              <th class="px-4 py-3 mercury-eyebrow">What It Means for Your 2027 Refund</th>
+            </tr>
+          </thead>
+          <tbody class="divide-y" style="border-color:var(--border)">
+            {keyDates.map((d) => (
+              <tr>
+                <td class="px-4 py-3 font-mono font-medium whitespace-nowrap" style="color:var(--accent)">{d.date}</td>
+                <td class="px-4 py-3 font-medium" style="color:var(--ink)">{d.milestone}</td>
+                <td class="px-4 py-3 text-xs sm:text-sm" style="color:var(--muted)">{d.impact}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- Core Takeaways Checklist -->
+    <div class="mercury-panel p-6 space-y-3">
+      <h2 class="text-base font-medium" style="color:var(--ink)">What Changed for 2026 Returns Filed in Spring 2027</h2>
+      <ul class="list-disc pl-5 space-y-2 text-sm leading-relaxed" style="color:var(--muted)">
+        <li><strong>Higher Standard Deductions:</strong> $16,100 for Single, $24,150 for Head of Household, and $32,200 for Married Filing Jointly under IRS Rev. Proc. 2025-32 (<a href="/brackets/" class="underline" style="color:var(--accent)">see all 7 brackets</a>).</li>
+        <li><strong>$2,200 Child Tax Credit:</strong> Qualifying children under 17 generate up to $2,200 ($1,700 refundable via ACTC), plus $500 per older dependent.</li>
+        <li><strong>Qualified Overtime Deduction:</strong> Up to $12,500 Single or $25,000 Married Filing Jointly deducted directly on top of the standard deduction.</li>
+        <li><strong>Real-Time Refund Modeling:</strong> Test your own W-2 Box 1, Box 2, and dependent numbers in the <a href="/#calculator" class="underline" style="color:var(--accent)">2027 Tax Refund Calculator</a> or browse our <a href="/scenarios/" class="underline" style="color:var(--accent)">10 pre-calculated taxpayer scenarios</a>.</li>
+      </ul>
+    </div>
+  </section>
+</BaseLayout>

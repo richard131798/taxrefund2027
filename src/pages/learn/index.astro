@@ -1,0 +1,279 @@
+---
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import { SITE } from '../../config/site';
+import { TAX_GUIDES } from '../../data/guides';
+import { TAX_SCENARIOS } from '../../data/scenarios';
+import {
+  STANDARD_DEDUCTION_2027,
+  TAX_BRACKETS_2027,
+  CTC_PER_CHILD_2027,
+  ACTC_MAX_REFUNDABLE_2027,
+  OVERTIME_CAP_SINGLE_2027,
+  OVERTIME_CAP_MFJ_2027,
+  formatUsd,
+} from '../../lib/us-tax-2027';
+
+const learnFaqs = [
+  {
+    q: 'Which IRS tax year applies to returns filed in Spring 2027?',
+    a: 'Returns filed between January 25 and April 15, 2027 report Tax Year 2026 income, W-2 Box 2 withholding, and 1099 earnings using IRS Rev. Proc. 2025-32 inflation-adjusted brackets.',
+  },
+  {
+    q: 'What are the fastest ways to estimate my 2027 federal tax refund?',
+    a: 'Open the live 2027 Tax Refund Calculator on the homepage with your W-2 Box 1 wages, Box 2 federal tax withheld, dependent count, and qualified overtime pay — or start from one of our 10 pre-calculated taxpayer scenarios below.',
+  },
+];
+
+const jsonLd = [
+  {
+    '@context': 'https://schema.org',
+    '@type': 'BreadcrumbList',
+    itemListElement: [
+      { '@type': 'ListItem', position: 1, name: 'Home', item: `${SITE.url}/` },
+      { '@type': 'ListItem', position: 2, name: 'Learn', item: `${SITE.url}/learn/` },
+    ],
+  },
+  {
+    '@context': 'https://schema.org',
+    '@type': 'ItemList',
+    name: '2027 US Federal Tax Refund Guides & Scenarios',
+    itemListElement: [
+      ...TAX_GUIDES.map((g, idx) => ({
+        '@type': 'ListItem',
+        position: idx + 1,
+        name: g.h1,
+        url: `${SITE.url}/guides/${g.slug}/`,
+      })),
+    ],
+  },
+  {
+    '@context': 'https://schema.org',
+    '@type': 'FAQPage',
+    mainEntity: learnFaqs.map((f) => ({
+      '@type': 'Question',
+      name: f.q,
+      acceptedAnswer: { '@type': 'Answer', text: f.a },
+    })),
+  },
+];
+
+const statusRows = [
+  {
+    label: 'Single',
+    std: STANDARD_DEDUCTION_2027.single,
+    b10: TAX_BRACKETS_2027.single[0].max!,
+    b12: TAX_BRACKETS_2027.single[1].max!,
+    b22: TAX_BRACKETS_2027.single[2].max!,
+    otCap: OVERTIME_CAP_SINGLE_2027,
+  },
+  {
+    label: 'Married Filing Jointly',
+    std: STANDARD_DEDUCTION_2027.married_joint,
+    b10: TAX_BRACKETS_2027.married_joint[0].max!,
+    b12: TAX_BRACKETS_2027.married_joint[1].max!,
+    b22: TAX_BRACKETS_2027.married_joint[2].max!,
+    otCap: OVERTIME_CAP_MFJ_2027,
+  },
+  {
+    label: 'Head of Household',
+    std: STANDARD_DEDUCTION_2027.head_of_household,
+    b10: TAX_BRACKETS_2027.head_of_household[0].max!,
+    b12: TAX_BRACKETS_2027.head_of_household[1].max!,
+    b22: TAX_BRACKETS_2027.head_of_household[2].max!,
+    otCap: OVERTIME_CAP_SINGLE_2027,
+  },
+  {
+    label: 'Married Filing Separately',
+    std: STANDARD_DEDUCTION_2027.married_separate,
+    b10: TAX_BRACKETS_2027.married_separate[0].max!,
+    b12: TAX_BRACKETS_2027.married_separate[1].max!,
+    b22: TAX_BRACKETS_2027.married_separate[2].max!,
+    otCap: OVERTIME_CAP_SINGLE_2027,
+  },
+];
+
+const quickRefCopy = [
+  '2027 US Federal Tax Refund Quick Reference (taxrefund2027.com · Source: irs.gov)',
+  `Standard Deductions: Single ${formatUsd(STANDARD_DEDUCTION_2027.single)} | MFJ ${formatUsd(STANDARD_DEDUCTION_2027.married_joint)} | HoH ${formatUsd(STANDARD_DEDUCTION_2027.head_of_household)}`,
+  `Child Tax Credit: ${formatUsd(CTC_PER_CHILD_2027)}/child under 17 (${formatUsd(ACTC_MAX_REFUNDABLE_2027)} refundable ACTC) | $500 Other Dependent Credit`,
+  `Qualified Overtime Deduction Cap: ${formatUsd(OVERTIME_CAP_SINGLE_2027)} Single / ${formatUsd(OVERTIME_CAP_MFJ_2027)} MFJ`,
+  '2027 IRS Key Dates: E-file opens ~Jan 25 | PATH Act hold lifts Feb 16 | First EITC/ACTC deposits Mar 2 | Tax Day Apr 15, 2027',
+].join('\n');
+---
+
+<BaseLayout
+  title="2027 Tax Refund Resource Hub — Guides & Scenarios"
+  description="Browse all 2027 US federal tax refund guides, IRS direct deposit schedules, 7-bracket tables, and 10 pre-calculated taxpayer scenarios."
+  jsonLd={jsonLd}
+>
+  <section class="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8 py-10 space-y-8">
+    <div class="mercury-panel p-6 sm:p-8 space-y-4">
+      <div class="flex flex-wrap items-center justify-between gap-3">
+        <span class="mercury-eyebrow" style="color:var(--accent)">Resource Library · IRS 2026/2027 Filing Season</span>
+        <div class="flex flex-wrap items-center gap-2">
+          <button
+            type="button"
+            id="btn-copy-learn-ref"
+            data-copy-text={quickRefCopy}
+            class="mercury-btn-tint spring-press px-3.5 py-2 text-xs cursor-pointer"
+          >
+            Copy 2027 IRS Cheat Sheet
+          </button>
+          <a href="/#calculator" class="mercury-btn-primary spring-press px-4 py-2 text-xs">
+            Open 2027 Refund Calculator →
+          </a>
+        </div>
+      </div>
+      <h1 class="text-2xl sm:text-4xl font-medium tracking-tight" style="color:var(--ink)">
+        2027 US Federal Tax Refund Reference Hub
+      </h1>
+      <p class="text-sm sm:text-base max-w-3xl leading-relaxed" style="color:var(--muted)">
+        Use this central reference hub to cross-check every 2027 IRS filing parameter before you e-file your 2026 Form 1040. All figures are anchored to IRS Rev. Proc. 2025-32 inflation-adjusted brackets, the $2,200 Child Tax Credit ($1,700 refundable ACTC), the qualified overtime compensation deduction ($12,500 Single / $25,000 Married Filing Jointly), and the statutory mid-February PATH Act hold calendar (<a href="https://www.irs.gov/" target="_blank" rel="noopener noreferrer" class="underline" style="color:var(--accent)">irs.gov</a>).
+      </p>
+      <div class="flex flex-wrap gap-2 pt-1">
+        <a href="/#calculator" class="mercury-btn-primary px-4 py-2 text-xs">Launch Live Calculator</a>
+        <a href="/schedule/" class="mercury-btn-tint px-4 py-2 text-xs">2027 Refund Schedule</a>
+        <a href="/brackets/" class="mercury-btn-tint px-4 py-2 text-xs">2027 Tax Brackets</a>
+        <a href="/scenarios/" class="mercury-btn-tint px-4 py-2 text-xs">All 10 Tax Scenarios</a>
+      </div>
+      <div id="learn-copy-toast" class="hidden text-right font-mono text-[11px]" style="color:var(--accent)"></div>
+    </div>
+
+    <!-- 2027 IRS Key Thresholds Comparison Table -->
+    <div class="mercury-panel overflow-hidden">
+      <div class="px-5 py-4 border-b flex flex-wrap items-center justify-between gap-2" style="background:var(--surface-tint);border-color:var(--border)">
+        <h2 class="text-base font-medium" style="color:var(--ink)">2027 IRS Standard Deductions &amp; Core Bracket Thresholds</h2>
+        <span class="font-mono text-[11px]" style="color:var(--slate)">Tax Year 2026 · Filed Spring 2027</span>
+      </div>
+      <div class="overflow-x-auto">
+        <table class="w-full text-left text-xs sm:text-sm border-collapse">
+          <thead>
+            <tr class="border-b" style="background:var(--canvas);border-color:var(--border)">
+              <th class="px-4 py-3 mercury-eyebrow">Filing Status</th>
+              <th class="px-4 py-3 mercury-eyebrow">Standard Deduction</th>
+              <th class="px-4 py-3 mercury-eyebrow">10% Ceiling</th>
+              <th class="px-4 py-3 mercury-eyebrow">12% Ceiling</th>
+              <th class="px-4 py-3 mercury-eyebrow">22% Ceiling</th>
+              <th class="px-4 py-3 mercury-eyebrow">Overtime Cap</th>
+            </tr>
+          </thead>
+          <tbody class="divide-y font-mono tabular-nums" style="border-color:var(--border)">
+            {statusRows.map((row) => (
+              <tr>
+                <td class="px-4 py-3 font-sans font-medium" style="color:var(--ink)">{row.label}</td>
+                <td class="px-4 py-3 font-semibold" style="color:var(--accent)">{formatUsd(row.std)}</td>
+                <td class="px-4 py-3" style="color:var(--muted)">{formatUsd(row.b10)}</td>
+                <td class="px-4 py-3" style="color:var(--ink)">{formatUsd(row.b12)}</td>
+                <td class="px-4 py-3" style="color:var(--ink)">{formatUsd(row.b22)}</td>
+                <td class="px-4 py-3" style="color:var(--positive)">{formatUsd(row.otCap)}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- Pre-Filing Action Checklist (<ul> Takeaways) -->
+    <div class="mercury-panel p-6 space-y-3">
+      <h2 class="text-lg font-medium" style="color:var(--ink)">5 Essential Checks Before Filing Your 2027 Federal Return</h2>
+      <ul class="list-disc pl-5 space-y-2 text-sm leading-relaxed" style="color:var(--muted)">
+        <li><strong>Verify W-2 Box 1 vs. Box 2 early:</strong> Box 1 reflects taxable wages after pre-tax 401(k)/HSA deferrals, while Box 2 shows total federal income tax withheld. Enter both in our <a href="/#calculator" class="underline" style="color:var(--accent)">2027 Refund Calculator</a> for an instant refund or balance-due projection.</li>
+        <li><strong>Plan around the PATH Act hold:</strong> Returns claiming the Earned Income Tax Credit (up to $8,231) or refundable Additional Child Tax Credit ($1,700/child) cannot be released before February 16, 2027; most early e-filers see ACH deposits starting March 2, 2027.</li>
+        <li><strong>Stack the qualified overtime deduction:</strong> Eligible hourly W-2 workers can deduct up to $12,500 (Single) or $25,000 (Married Joint) of qualified overtime compensation without itemizing on Schedule A.</li>
+        <li><strong>Compare Standard vs. Schedule A Itemized:</strong> Because the 2027 standard deduction sits at $16,100 (Single) and $32,200 (MFJ), only households whose mortgage interest, state/local taxes, and charitable deductions exceed those floors should itemize.</li>
+        <li><strong>E-file with direct deposit before April 15, 2027:</strong> Electronic returns with direct deposit clear in 14–21 days on average, whereas paper Form 1040 filings require 6–8 weeks of manual IRS processing.</li>
+      </ul>
+    </div>
+
+    <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+      <div class="mercury-panel p-6 space-y-4">
+        <div class="flex items-center justify-between">
+          <h2 class="text-lg font-medium" style="color:var(--ink)">6 IRS Filing Guides</h2>
+          <a href="/guides/" class="text-xs font-medium hover:underline" style="color:var(--accent)">All guides →</a>
+        </div>
+        <ul class="divide-y text-sm" style="border-color:var(--border)">
+          {TAX_GUIDES.map((g) => (
+            <li class="py-2.5">
+              <a href={`/guides/${g.slug}/`} class="hover:text-[#5266EB] font-medium block" style="color:var(--ink)">
+                {g.h1}
+              </a>
+              <p class="text-xs mt-0.5 line-clamp-2" style="color:var(--slate)">{g.answerFirst}</p>
+            </li>
+          ))}
+        </ul>
+      </div>
+
+      <div class="mercury-panel p-6 space-y-4">
+        <div class="flex items-center justify-between">
+          <h2 class="text-lg font-medium" style="color:var(--ink)">10 Tax Refund Scenarios</h2>
+          <a href="/scenarios/" class="text-xs font-medium hover:underline" style="color:var(--accent)">All scenarios →</a>
+        </div>
+        <ul class="divide-y text-sm" style="border-color:var(--border)">
+          {TAX_SCENARIOS.map((sc) => (
+            <li class="py-2.5 flex items-center justify-between gap-2">
+              <a href={`/scenarios/${sc.slug}/`} class="hover:text-[#5266EB] font-medium" style="color:var(--ink)">
+                {sc.shortLabel}
+              </a>
+              <span class="font-mono text-[11px]" style="color:var(--accent)">{sc.badge}</span>
+            </li>
+          ))}
+        </ul>
+      </div>
+    </div>
+
+    <!-- Learn Hub FAQ -->
+    <div class="mercury-panel px-6 divide-y" style="border-color:var(--border)">
+      {learnFaqs.map((f, idx) => (
+        <details class="mercury-accordion py-4" open={idx === 0}>
+          <summary class="flex items-center justify-between gap-4 text-sm font-medium" style="color:var(--ink)">
+            <span>{f.q}</span>
+            <span class="font-mono text-xs" style="color:var(--accent)">+</span>
+          </summary>
+          <p class="mt-2.5 text-sm leading-relaxed" style="color:var(--muted)">{f.a}</p>
+        </details>
+      ))}
+    </div>
+  </section>
+</BaseLayout>
+
+<script is:inline>
+  (function () {
+    var btn = document.getElementById('btn-copy-learn-ref');
+    var toast = document.getElementById('learn-copy-toast');
+    if (!btn) return;
+    function fallbackCopy(text) {
+      try {
+        var ta = document.createElement('textarea');
+        ta.value = text;
+        ta.setAttribute('readonly', '');
+        ta.style.position = 'fixed';
+        ta.style.opacity = '0';
+        document.body.appendChild(ta);
+        ta.select();
+        var ok = document.execCommand('copy');
+        document.body.removeChild(ta);
+        return ok;
+      } catch (e) {
+        return false;
+      }
+    }
+    function notify(msg) {
+      if (!toast) return;
+      toast.textContent = msg;
+      toast.classList.remove('hidden');
+      setTimeout(function () { toast.classList.add('hidden'); }, 2500);
+    }
+    btn.addEventListener('click', function () {
+      var text = btn.getAttribute('data-copy-text') || '';
+      if (!text) return;
+      if (navigator.clipboard && typeof navigator.clipboard.writeText === 'function') {
+        navigator.clipboard.writeText(text).then(
+          function () { notify('Copied 2027 IRS quick-reference sheet.'); },
+          function () { notify(fallbackCopy(text) ? 'Copied 2027 IRS quick-reference sheet.' : 'Copy unavailable.'); }
+        );
+      } else {
+        notify(fallbackCopy(text) ? 'Copied 2027 IRS quick-reference sheet.' : 'Copy unavailable.');
+      }
+    });
+  })();
+</script>

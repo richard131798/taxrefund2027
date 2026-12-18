@@ -1,0 +1,56 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+import { SITE } from '../config/site';
+
+const aboutLd = {
+  '@context': 'https://schema.org',
+  '@type': 'AboutPage',
+  name: `About ${SITE.name}`,
+  url: `${SITE.url}/about/`,
+  mainEntity: {
+    '@type': 'Organization',
+    name: SITE.name,
+    url: SITE.url,
+    logo: `${SITE.url}/og-cover.png`,
+    email: SITE.email,
+    description: SITE.description,
+  },
+};
+
+const breadcrumbLd = {
+  '@context': 'https://schema.org',
+  '@type': 'BreadcrumbList',
+  itemListElement: [
+    { '@type': 'ListItem', position: 1, name: 'Home', item: `${SITE.url}/` },
+    { '@type': 'ListItem', position: 2, name: 'About', item: `${SITE.url}/about/` },
+  ],
+};
+---
+
+<BaseLayout
+  title={`About ${SITE.name} — Methodology & IRS Sources`}
+  description={`About ${SITE.name}: browser-local 2027 US federal tax refund estimator modeled on irs.gov inflation-adjusted brackets, Child Tax Credit, and overtime rules.`}
+  jsonLd={[aboutLd, breadcrumbLd]}
+>
+  <section class="mx-auto max-w-3xl px-4 py-12 sm:px-6 space-y-6">
+    <div class="mercury-panel p-6 sm:p-8 space-y-4 text-sm leading-relaxed" style="color:var(--muted)">
+      <span class="mercury-eyebrow" style="color:var(--accent)">Methodology &amp; Transparency</span>
+      <h1 class="text-2xl sm:text-3xl font-medium" style="color:var(--ink)">About {SITE.name}</h1>
+      <p>
+        {SITE.name} is an independent, browser-local US federal tax refund calculator built for the 2027 filing season (Tax Year 2026 returns filed in Spring 2027). Every calculation executes client-side in your browser — we never store your W-2 income, withholding, or dependent counts on any server.
+      </p>
+      <p>
+        Our tax math references official IRS inflation-adjusted revenue procedures published at <strong>irs.gov</strong>, covering the 7 progressive federal tax brackets (10%–37%), 2027 standard deductions ($16,100 Single / $24,150 Head of Household / $32,200 Married Filing Jointly), the $2,200 Child Tax Credit ($1,700 refundable ACTC), the $500 Credit for Other Dependents, the Earned Income Tax Credit (EITC), Schedule SE self-employment tax, and the qualified overtime &amp; tips deduction.
+      </p>
+      <p>
+        <strong>Disclaimer:</strong> {SITE.name} provides educational estimates only and is not a CPA firm, tax preparer, or affiliated with the Internal Revenue Service (IRS). Always confirm final numbers on your official Form 1040 or with a licensed tax professional.
+      </p>
+      <p>
+        Questions, corrections, or feedback? Contact us at{' '}
+        <a href={`mailto:${SITE.email}`} class="font-medium underline" style="color:var(--accent)">
+          {SITE.email}
+        </a>.
+      </p>
+    </div>
+  </section>
+</BaseLayout>
